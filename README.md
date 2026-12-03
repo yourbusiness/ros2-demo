@@ -9,6 +9,9 @@
 ## 环境
 
 每个新终端都会通过 `~/.zshrc` 自动加载 `/opt/homebrew/opt/ros2-jazzy/setup.zsh`。
+Homebrew 的 ROS 包不含 Python 侧 Qt 工具的依赖，rqt_* / rqt_plot 需要（已装）：
+`python3.11 -m pip install --user PyQt5 pydot pyqtgraph` 和 `brew install graphviz`。
+`ros2 launch` 开头几条 `Failed to load entry point …` 警告是包内无关组件的问题，忽略即可。
 构建本工作空间后，再叠加一层：
 
 ```bash

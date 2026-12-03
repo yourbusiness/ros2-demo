@@ -474,6 +474,7 @@ Ch 4 的 C++ 节点（4.3）建议 Day 3 用 1 h 做一遍：`ros2 pkg create ro
 - 首次启动 RViz / Gazebo 很慢、RTF 低 → 正常，关掉浏览器等重应用；稳定后 RTF 应接近 1.0
 - CycloneDDS 报 participant index → 配置里已是 `ParticipantIndex none`，确认 `.zshrc` 生效（`echo $CYCLONEDDS_URI`）
 - `catkin_pkg` not found / `python3` 版本不对 → `which python3` 应是 `/Library/Frameworks/Python.framework/Versions/3.11/bin/python3`
+- rqt_* / joint_state_publisher_gui 报 `Could not find Qt binding` / `No module named 'pydot'` / `'dot' not found` → 2026-12-03 已补装 `PyQt5 pydot pyqtgraph`（pip --user）和 `graphviz`（brew）；再有 `ModuleNotFoundError` 就按模块名补装（troubleshooting #4）
 - 想 `brew upgrade` / `brew link ros2-jazzy` → 不要（tap 明确警告）；已 `brew pin ros2-jazzy`
 - Gazebo 运行时不要 `colcon build` 同一工作空间（`install/` 会被替换）
 

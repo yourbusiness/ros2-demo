@@ -29,3 +29,18 @@
 - **解法（已采用）**：用 `ros2_demo_navigation/config/nav2_params.yaml`（官方文件副本）打开 `amcl.set_initial_pose: true` 并设 `initial_pose.x/y/a` = TB3 出生位姿，启动时传 `params_file:=`。这样**第一次** autostart 就全部 active（日志出现两行 `Managed nodes are active`），不再需要点 Startup。
 - **备用方案**：启动时加 `use_composition:=False` 让每个节点独立进程（一个节点崩溃不拖垮全部）；若必须重启 Nav2，直接重启整个 launch，不要点 Startup。
 - **验证**：2026-12-03 用 `ros2 action send_goal /navigate_to_pose` 发 (1.5, -0.5)：`Goal finished with status: SUCCEEDED`；再发回 (-2.0, -0.5)，14 s 内 `/cmd_vel` 281 条（峰值 0.50 m/s、0.96 rad/s），`/amcl_pose` 从 (1.33,-0.56) 到 (-2.04,-0.48)，`number_of_recoveries: 0`。
+
+## 4. rqt_graph 等工具启动报 `Could not find Qt binding` / `No module named 'pydot'` / `'dot' not found`
+
+- **现象**（2026-12-03）：`ros2 run rqt_graph rqt_graph` 抛 `ImportError: Could not find Qt binding (looked for: 'pyqt', 'pyside')`。tap 的 ROS 包是预编译树，**不含 Python 侧的 Qt 绑定和若干纯 Python 依赖**（RViz/Gazebo 是 C++ Qt，所以它们没事）；tap README 也没列这些。
+- **解法（已执行，都可逆）**，装到 python.org 3.11 的用户目录：
+  ```bash
+  python3.11 -m pip install --user PyQt5 pydot pyqtgraph   # PyQt5 5.15.11 / pydot 4.0.1 / pyqtgraph 0.14.0
+  brew install graphviz                                      # 提供 dot 可执行文件，rqt_graph 用它做图布局
+  ```
+  - `PyQt5`：所有 Python Qt 工具的硬依赖（rqt_*、joint_state_publisher_gui）。PySide2 没有 Python 3.11 的 arm64 轮子，所以只能 PyQt5。
+  - `pydot` + `graphviz(dot)`：rqt_graph / rqt_tf_tree（qt_dotgraph）画图用。
+  - `pyqtgraph`：rqt_plot 用。
+- **验证**：`python3.11 -c "from python_qt_binding import QT_BINDING; print(QT_BINDING)"` → `pyqt 5.15.11`；rqt_graph / rqt_plot / joint_state_publisher_gui 各做 10 s 冒烟测试：存活、0 Traceback。
+- **仍会看到的无害警告（忽略）**：`ros2 launch` 开头的 `Failed to load entry point 'security'`（nodl 0.0.22 轮子里的目录名叫 `nODL`，Python 区分大小写导入失败，pip 修不了）、`'nodl_to_policy'`、`'behavior'`（auto_apms_ros2behavior 用了 Python 3.12 的 f-string 语法）、`'yasmin'`（缺 yasmin_pybind_bridge）。均与本项目无关。
+- **教训**：这个 Homebrew 包的 Python 依赖要"用到再补"；每遇到 `ModuleNotFoundError`，按报错里的模块名 `pip install --user` 即可。
