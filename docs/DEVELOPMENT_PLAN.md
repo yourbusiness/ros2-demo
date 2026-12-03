@@ -231,10 +231,17 @@ ros2 pkg create ros2_demo_bringup --build-type ament_cmake
 
 ### 0.6 阶段 0 验收
 
-- [ ] `gz_split.launch.py` 一条命令起 server + GUI，`test_box` 能 spawn
-- [ ] `tb3_simulation_launch.py headless:=False` 跑通，RViz 里发目标机器人会动
-- [ ] `docs/troubleshooting.md` 记录了 `create` 卡住的真实原因与解法（或"未能复现"）
-- [ ] `git log` 有阶段 0 的 commit，打 tag `v0.0-env`
+- [x] `gz_split.launch.py` 一条命令起 server + GUI，`test_box` 能 spawn（headless 变体已验证；GUI 变体与你手动的 `gz sim -g` 同一条命令）
+- [x] `tb3_simulation_launch.py headless:=False` 跑通，RViz 里发目标机器人会动（2026-12-03 用户用 Nav2 Goal 确认）
+- [x] `docs/troubleshooting.md` 记录了 `create` 卡住的真实原因与解法
+- [x] `git log` 有阶段 0 的 commit，打 tag `v0.0-env`
+
+**阶段 0 执行记录（2026-12-02 ～ 12-03）**
+- `create` "卡住" = server 加载 TB3 世界约 20 s，create 在轮询等待，不是故障（troubleshooting #1）。
+- 本机特有：点 RViz Startup 二次 bringup → `nav2_container` 段错误。解法：用 `ros2_demo_navigation/config/nav2_params.yaml`（`amcl.set_initial_pose: true`），启动命令见 README；**以后不要点 Startup**（troubleshooting #3）。
+- 首次 autostart 因无初始位姿而失败是标准行为（troubleshooting #2），上面的参数已绕开。
+- `ros2 pkg create` 模板是空包（无示例节点）；构建链（ament_python / ament_cmake、cmake 4.5）已验证可用。
+- rviz2 在本机用 OpenGL 2.1 上下文，地图着色器报 GLSL 链接错误但地图仍可见；若以后显示异常，优先换 Foxglove/PlotJuggler 或查 RViz 渲染设置。
 
 ---
 
