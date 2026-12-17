@@ -61,11 +61,16 @@ def generate_launch_description():
         name='gz_server',
         output='screen',
     )
+    # 接受 true/True/false/False 四种写法；不能直接 IfCondition(gui)，
+    # 否则字符串 "false" 会被当成 Python 代码执行，报 name 'false' is not defined。
+    gui_enabled = IfCondition(
+        PythonExpression(["'", gui, "'.lower() == 'true'"]))
+
     gz_gui = ExecuteProcess(
         cmd=['gz', 'sim', '-g', '-v', verbose],
         name='gz_gui',
         output='screen',
-        condition=IfCondition(gui),
+        condition=gui_enabled,
     )
 
     return LaunchDescription([

@@ -1,0 +1,57 @@
+# 15×10 横向厂房 · 自动建图路线①：外圈主回环
+#
+# 文件名沿用 route_factory_60x30.yaml，实际对应 15 m × 10 m 厂房。
+# 用法：
+#   python3 tools/drive_factory_loop.py --route src/ros2_demo_mapping/config/route_factory_60x30.yaml
+#
+# 坐标约定：出生点 (0, 0)，朝 +x；这里的 target 就是 odom 坐标（出发时 odom = 世界坐标）。
+# 路线：沿主通道 y=0 向东 → 东通道 x=11.5 向北 → 北通道 y=5 向西 →
+#       西通道 x=0 向南 → 回到出生点。
+# 全程约 33 m，0.25 m/s 约 2.3 分钟；4 次 90° 转向。
+# 第一步只跑这条自动路线；跑完后由你手动遥控补全中间的灰色区域。
+# 改路线后先跑 python3 -m pytest src/ros2_demo_mapping/test/test_world.py -q，
+# 它会检查每一段离障碍物至少 0.5 m。
+
+linear_speed: 0.25
+angular_speed: 0.8
+heading_tolerance: 0.08
+# 最长的一段（主通道）约 11.5 m，0.25 m/s 要 46 s，超时留足余量
+segment_timeout: 300.0
+odom_timeout: 15.0
+
+segments:
+  # 1. 沿主通道 y = 0 向东
+  - type: drive_x
+    target: 11.5
+    heading: 0.0
+
+  # 2. 左转朝 +y
+  - type: turn
+    target: 1.5708
+
+  # 3. 东通道 x = 11.5 向北
+  - type: drive_y
+    target: 5.0
+    heading: 1.5708
+
+  # 4. 左转朝 -x
+  - type: turn
+    target: 3.1416
+
+  # 5. 北通道 y = 5 向西
+  - type: drive_x
+    target: 0.0
+    heading: 3.1416
+
+  # 6. 左转朝 -y
+  - type: turn
+    target: -1.5708
+
+  # 7. 西通道 x = 0 向南
+  - type: drive_y
+    target: 0.0
+    heading: -1.5708
+
+  # 8. 左转朝 +x，回到出生点 (0, 0)
+  - type: turn
+    target: 0.0

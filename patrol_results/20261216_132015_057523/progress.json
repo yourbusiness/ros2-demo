@@ -1,0 +1,45 @@
+{
+  "run_id": "20261216_132015_057523",
+  "reason": "low_battery",
+  "phase": "resumed",
+  "updated_at": "2026-12-16T13:21:41+08:00",
+  "triggered_after": "machine_nc_left",
+  "battery_percent": 100.0,
+  "threshold_percent": 20.0,
+  "total": 12,
+  "completed": [
+    {
+      "name": "machine_ne_right",
+      "status": "succeeded",
+      "photo": "images/machine_ne_right.png"
+    },
+    {
+      "name": "machine_ne_left",
+      "status": "succeeded",
+      "photo": "images/machine_ne_left.png"
+    },
+    {
+      "name": "machine_nc_right",
+      "status": "succeeded",
+      "photo": "images/machine_nc_right.png"
+    },
+    {
+      "name": "machine_nc_left",
+      "status": "succeeded",
+      "photo": "images/machine_nc_left.png"
+    }
+  ],
+  "remaining": [
+    "machine_nw_right",
+    "machine_nw_left",
+    "machine_sw_left",
+    "machine_sw_right",
+    "machine_sc_left",
+    "machine_sc_right",
+    "machine_se_left",
+    "machine_se_right"
+  ],
+  "next_waypoint": "machine_nw_right",
+  "charging_point": "charger",
+  "resumed_at": "2026-12-16T13:21:41+08:00"
+}

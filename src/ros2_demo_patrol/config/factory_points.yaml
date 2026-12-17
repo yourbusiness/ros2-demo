@@ -1,0 +1,54 @@
+# 关卡 11 · 15×10 厂房巡检航点（factory_60x30 地图）
+#
+# 地图来源：Q9 的 ros2_demo_mapping 两步建图，转正后的
+#   src/ros2_demo_mapping/maps/factory_60x30.yaml
+# 坐标约定：出生点 (0, 0)，yaw=0 朝 +x；建图后 map 坐标 ≈ Gazebo 世界坐标。
+# 换地图后必须用 tools/map_check.py 重新确认每个点都在空闲格。
+#
+# 坐标 (x, y) 与 yaw 的关系：
+#   yaw = 0    朝 +x
+#   yaw = 1.57 朝 +y
+#   yaw = 3.14 朝 -x
+#   yaw = -1.57 朝 -y
+#
+# 设计约束：7 个点都放在主通道或外圈的开阔区域，离最近障碍 ≥0.9 m；
+# 办公桌之间（约 1.1 m）和两个设备岛之间（约 1.5 m）不放点，
+# 因为 Nav2 的 inflation_radius=0.7 会把这类窄缝判成高代价。
+
+frame_id: map
+
+waypoints:
+  - name: entrance
+    x: 1.0
+    y: 0.0
+    yaw: 0.0
+
+  - name: west_aisle
+    x: 0.5
+    y: 4.0
+    yaw: 1.57
+
+  - name: north_aisle
+    x: 5.5
+    y: 4.8
+    yaw: 0.0
+
+  - name: east_aisle
+    x: 11.3
+    y: 4.0
+    yaw: -1.57
+
+  - name: central_cross
+    x: 5.5
+    y: 4.2
+    yaw: 0.0
+
+  - name: loading_dock
+    x: 6.5
+    y: 0.0
+    yaw: 3.14
+
+  - name: home
+    x: 0.0
+    y: 0.0
+    yaw: 3.14

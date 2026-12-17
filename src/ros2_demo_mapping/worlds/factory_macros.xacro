@@ -1,0 +1,385 @@
+<?xml version="1.0"?>
+<!--
+  15 m × 10 m 厂房的几何宏。只定义形状；坐标布局在 factory_layout.xacro 和 factory_clutter.xacro。
+
+  约定：
+    - 每个宏生成一个 static 的 <model>。collision 给雷达和碰撞用，visual 给 Gazebo 显示用。
+    - 模型 pose 只写 (x, y, 0, 0, 0, yaw)，部件的偏移写在各自 collision / visual 的 pose 里。
+    - 只有 visual、没有 collision 的部件雷达看不到，也不会进地图。
+    - 颜色 color 是 "r g b" 三个 0–1 的数。
+    - 被本文件 include 的入口：factory_60x30.sdf.xacro
+-->
+<sdf version="1.6" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ==================== 颜色 ==================== -->
+  <xacro:property name="C_WALL" value="0.76 0.76 0.74"/>
+  <xacro:property name="C_FRAME" value="0.35 0.35 0.35"/>
+  <xacro:property name="C_PARTITION" value="0.58 0.78 0.88"/>
+  <xacro:property name="C_CONCRETE" value="0.62 0.62 0.60"/>
+  <xacro:property name="C_DOOR" value="0.30 0.48 0.66"/>
+  <xacro:property name="C_ROLLER" value="0.84 0.84 0.82"/>
+  <xacro:property name="C_RAIL" value="0.30 0.30 0.32"/>
+  <xacro:property name="C_MACHINE" value="0.22 0.55 0.66"/>
+  <xacro:property name="C_CABINET" value="0.72 0.74 0.76"/>
+  <xacro:property name="C_STEEL" value="0.55 0.58 0.62"/>
+  <xacro:property name="C_DARK" value="0.15 0.15 0.17"/>
+  <xacro:property name="C_WOOD" value="0.72 0.55 0.30"/>
+  <xacro:property name="C_WOOD_LIGHT" value="0.82 0.68 0.45"/>
+  <xacro:property name="C_CARTON" value="0.80 0.64 0.42"/>
+  <xacro:property name="C_CRATE" value="0.20 0.45 0.80"/>
+  <xacro:property name="C_CHAIR" value="0.20 0.22 0.28"/>
+  <xacro:property name="C_BIN" value="0.25 0.55 0.30"/>
+  <xacro:property name="C_CONE" value="0.95 0.40 0.05"/>
+  <xacro:property name="C_DRUM" value="0.20 0.40 0.70"/>
+  <xacro:property name="C_SHELF" value="0.55 0.57 0.60"/>
+  <xacro:property name="C_RACK_UPRIGHT" value="0.15 0.32 0.68"/>
+  <xacro:property name="C_RACK_BEAM" value="0.90 0.50 0.10"/>
+  <xacro:property name="C_LINE" value="0.95 0.80 0.05"/>
+  <xacro:property name="C_FLOOR_OFFICE" value="0.80 0.82 0.85"/>
+  <xacro:property name="C_FLOOR_STORE" value="0.68 0.68 0.64"/>
+  <xacro:property name="C_FLOOR_AISLE" value="0.60 0.61 0.63"/>
+
+  <!-- ==================== 基础部件 ==================== -->
+  <!-- 带碰撞体的盒子；z 是盒子中心高度 -->
+  <xacro:macro name="box_col" params="name x y z sx sy sz">
+    <collision name="${name}">
+      <pose>${x} ${y} ${z} 0 0 0</pose>
+      <geometry>
+        <box>
+          <size>${sx} ${sy} ${sz}</size>
+        </box>
+      </geometry>
+    </collision>
+  </xacro:macro>
+
+  <!-- 只有外观的盒子；外观名自动加 _vis 后缀，gz 要求同一 link 里碰撞体和外观不重名 -->
+  <xacro:macro name="box_vis" params="name x y z sx sy sz color">
+    <visual name="${name}_vis">
+      <pose>${x} ${y} ${z} 0 0 0</pose>
+      <geometry>
+        <box>
+          <size>${sx} ${sy} ${sz}</size>
+        </box>
+      </geometry>
+      <material>
+        <ambient>${color} 1</ambient>
+        <diffuse>${color} 1</diffuse>
+        <specular>0.1 0.1 0.1 1</specular>
+      </material>
+    </visual>
+  </xacro:macro>
+
+  <!-- 带碰撞体的圆柱；z 是中心高度 -->
+  <xacro:macro name="cyl_col" params="name x y z radius length">
+    <collision name="${name}">
+      <pose>${x} ${y} ${z} 0 0 0</pose>
+      <geometry>
+        <cylinder>
+          <radius>${radius}</radius>
+          <length>${length}</length>
+        </cylinder>
+      </geometry>
+    </collision>
+  </xacro:macro>
+
+  <!-- 只有外观的圆柱；外观名自动加 _vis 后缀 -->
+  <xacro:macro name="cyl_vis" params="name x y z radius length color">
+    <visual name="${name}_vis">
+      <pose>${x} ${y} ${z} 0 0 0</pose>
+      <geometry>
+        <cylinder>
+          <radius>${radius}</radius>
+          <length>${length}</length>
+        </cylinder>
+      </geometry>
+      <material>
+        <ambient>${color} 1</ambient>
+        <diffuse>${color} 1</diffuse>
+        <specular>0.1 0.1 0.1 1</specular>
+      </material>
+    </visual>
+  </xacro:macro>
+
+  <!-- 地面上的色块（标线、分区色）：贴地几毫米，雷达看不到；z 是色块中心高度 -->
+  <xacro:macro name="floor_patch" params="name x y sx sy color z:=0.003 yaw:=0">
+    <visual name="${name}">
+      <pose>${x} ${y} ${z} 0 0 ${yaw}</pose>
+      <geometry>
+        <box>
+          <size>${sx} ${sy} 0.004</size>
+        </box>
+      </geometry>
+      <material>
+        <ambient>${color} 1</ambient>
+        <diffuse>${color} 1</diffuse>
+        <specular>0 0 0 1</specular>
+      </material>
+    </visual>
+  </xacro:macro>
+
+  <!-- ==================== 通用物体 ==================== -->
+  <!-- 静止的盒子；z 是底面高度 -->
+  <xacro:macro name="box_model" params="name x y sx sy sz color z:=0 yaw:=0">
+    <model name="${name}">
+      <static>true</static>
+      <pose>${x} ${y} 0 0 0 ${yaw}</pose>
+      <link name="link">
+        <xacro:box_col name="collision" x="0" y="0" z="${z + sz / 2.0}"
+                       sx="${sx}" sy="${sy}" sz="${sz}"/>
+        <xacro:box_vis name="visual" x="0" y="0" z="${z + sz / 2.0}"
+                       sx="${sx}" sy="${sy}" sz="${sz}" color="${color}"/>
+      </link>
+    </model>
+  </xacro:macro>
+
+  <!-- 静止的圆柱，底面在地面 -->
+  <xacro:macro name="cylinder_model" params="name x y radius height color">
+    <model name="${name}">
+      <static>true</static>
+      <pose>${x} ${y} 0 0 0 0</pose>
+      <link name="link">
+        <xacro:cyl_col name="collision" x="0" y="0" z="${height / 2.0}"
+                       radius="${radius}" length="${height}"/>
+        <xacro:cyl_vis name="visual" x="0" y="0" z="${height / 2.0}"
+                       radius="${radius}" length="${height}" color="${color}"/>
+      </link>
+    </model>
+  </xacro:macro>
+
+  <!-- ==================== 墙与门 ==================== -->
+  <!-- 墙段：(x1, y1) → (x2, y2) 是墙中心线的两端 -->
+  <xacro:macro name="wall_segment" params="name x1 y1 x2 y2 thickness:=0.2 height:=3.0 color:=${C_WALL}">
+    <xacro:property name="length" value="${sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2)}"/>
+    <model name="${name}">
+      <static>true</static>
+      <pose>${(x1 + x2) / 2.0} ${(y1 + y2) / 2.0} 0 0 0 ${atan2(y2 - y1, x2 - x1)}</pose>
+      <link name="link">
+        <xacro:box_col name="collision" x="0" y="0" z="${height / 2.0}"
+                       sx="${length}" sy="${thickness}" sz="${height}"/>
+        <xacro:box_vis name="visual" x="0" y="0" z="${height / 2.0}"
+                       sx="${length}" sy="${thickness}" sz="${height}" color="${color}"/>
+      </link>
+    </model>
+  </xacro:macro>
+
+  <!--
+    墙上的门洞。(x1, y1) → (x2, y2) 是洞口两端（沿墙中心线）；
+    side = 1 表示室内在 (x1,y1)→(x2,y2) 方向的左侧，-1 表示右侧。
+    leaf_thick > 0：装一扇关着的门板，从室内墙面往里凹 recess 米；= 0：敞开的门洞。
+    rail > 0：卷帘门两侧的导轨，向室内凸出 rail 米。门洞上方的过梁雷达看不到。
+    wall_color 是过梁的颜色，隔墙上的门洞要传隔墙的颜色。
+  -->
+  <xacro:macro name="door_in_wall" params="name x1 y1 x2 y2 door_height thickness wall_height recess leaf_thick side:=1 rail:=0 color:=${C_DOOR} wall_color:=${C_WALL}">
+    <xacro:property name="width" value="${sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2)}"/>
+    <xacro:property name="jamb" value="0.06"/>
+    <xacro:property name="rail_w" value="0.16"/>
+    <model name="${name}">
+      <static>true</static>
+      <pose>${(x1 + x2) / 2.0} ${(y1 + y2) / 2.0} 0 0 0 ${atan2(y2 - y1, x2 - x1)}</pose>
+      <link name="link">
+        <!-- 过梁：门洞上方到墙顶 -->
+        <xacro:box_col name="lintel" x="0" y="0" z="${door_height + (wall_height - door_height) / 2.0}"
+                       sx="${width}" sy="${thickness}" sz="${wall_height - door_height}"/>
+        <xacro:box_vis name="lintel" x="0" y="0" z="${door_height + (wall_height - door_height) / 2.0}"
+                       sx="${width}" sy="${thickness}" sz="${wall_height - door_height}" color="${wall_color}"/>
+        <!-- 门框：两侧各一条 -->
+        <xacro:box_vis name="jamb_a" x="${-(width - jamb) / 2.0}" y="0" z="${door_height / 2.0}"
+                       sx="${jamb}" sy="${thickness + 0.02}" sz="${door_height}" color="${C_FRAME}"/>
+        <xacro:box_vis name="jamb_b" x="${(width - jamb) / 2.0}" y="0" z="${door_height / 2.0}"
+                       sx="${jamb}" sy="${thickness + 0.02}" sz="${door_height}" color="${C_FRAME}"/>
+        <xacro:if value="${leaf_thick > 0}">
+          <!-- 关着的门板：室内这一侧内凹 recess，雷达看到的是一段凹进去的墙面 -->
+          <xacro:box_col name="leaf" x="0" y="${side * (thickness / 2.0 - recess - leaf_thick / 2.0)}"
+                         z="${door_height / 2.0}" sx="${width}" sy="${leaf_thick}" sz="${door_height}"/>
+          <xacro:box_vis name="leaf" x="0" y="${side * (thickness / 2.0 - recess - leaf_thick / 2.0)}"
+                         z="${door_height / 2.0}" sx="${width - 2.0 * jamb}" sy="${leaf_thick}"
+                         sz="${door_height}" color="${color}"/>
+        </xacro:if>
+        <xacro:if value="${rail > 0}">
+          <!-- 卷帘门导轨：贴在洞口两侧的墙面上，向室内凸出 rail -->
+          <xacro:box_col name="rail_a" x="${-(width / 2.0 + rail_w / 2.0)}"
+                         y="${side * (thickness / 2.0 + (rail - 0.04) / 2.0)}" z="${door_height / 2.0}"
+                         sx="${rail_w}" sy="${rail + 0.04}" sz="${door_height}"/>
+          <xacro:box_vis name="rail_a" x="${-(width / 2.0 + rail_w / 2.0)}"
+                         y="${side * (thickness / 2.0 + (rail - 0.04) / 2.0)}" z="${door_height / 2.0}"
+                         sx="${rail_w}" sy="${rail + 0.04}" sz="${door_height}" color="${C_RAIL}"/>
+          <xacro:box_col name="rail_b" x="${width / 2.0 + rail_w / 2.0}"
+                         y="${side * (thickness / 2.0 + (rail - 0.04) / 2.0)}" z="${door_height / 2.0}"
+                         sx="${rail_w}" sy="${rail + 0.04}" sz="${door_height}"/>
+          <xacro:box_vis name="rail_b" x="${width / 2.0 + rail_w / 2.0}"
+                         y="${side * (thickness / 2.0 + (rail - 0.04) / 2.0)}" z="${door_height / 2.0}"
+                         sx="${rail_w}" sy="${rail + 0.04}" sz="${door_height}" color="${C_RAIL}"/>
+        </xacro:if>
+      </link>
+    </model>
+  </xacro:macro>
+
+  <!-- ==================== 货架 ==================== -->
+  <!-- 一排货架上的一个货位（托盘 + 货物），第 i 个，共 n 个 -->
+  <xacro:macro name="rack_slot" params="prefix x i n depth pallet_z box_h color">
+    <xacro:if value="${i &lt; n}">
+      <xacro:box_vis name="${prefix}_pallet_${i}" x="${x}" y="0" z="${pallet_z + 0.07}"
+                     sx="1.2" sy="${depth - 0.1}" sz="0.14" color="${C_WOOD}"/>
+      <xacro:box_vis name="${prefix}_goods_${i}" x="${x}" y="0" z="${pallet_z + 0.14 + box_h / 2.0}"
+                     sx="1.12" sy="${depth - 0.2}" sz="${box_h}" color="${color}"/>
+    </xacro:if>
+  </xacro:macro>
+
+  <!-- 同一层的货位从中间往两边排：1.2 m 货位 + 0.1 m 间隙，最多 8 个 -->
+  <xacro:macro name="rack_row" params="prefix n depth pallet_z box_h color">
+    <xacro:property name="start" value="${-(n * 1.2 + (n - 1) * 0.1) / 2.0 + 0.6}"/>
+    <xacro:rack_slot prefix="${prefix}" x="${start}" i="0" n="${n}" depth="${depth}" pallet_z="${pallet_z}" box_h="${box_h}" color="${color}"/>
+    <xacro:rack_slot prefix="${prefix}" x="${start + 1.3}" i="1" n="${n}" depth="${depth}" pallet_z="${pallet_z}" box_h="${box_h}" color="${color}"/>
+    <xacro:rack_slot prefix="${prefix}" x="${start + 2.6}" i="2" n="${n}" depth="${depth}" pallet_z="${pallet_z}" box_h="${box_h}" color="${color}"/>
+    <xacro:rack_slot prefix="${prefix}" x="${start + 3.9}" i="3" n="${n}" depth="${depth}" pallet_z="${pallet_z}" box_h="${box_h}" color="${color}"/>
+    <xacro:rack_slot prefix="${prefix}" x="${start + 5.2}" i="4" n="${n}" depth="${depth}" pallet_z="${pallet_z}" box_h="${box_h}" color="${color}"/>
+    <xacro:rack_slot prefix="${prefix}" x="${start + 6.5}" i="5" n="${n}" depth="${depth}" pallet_z="${pallet_z}" box_h="${box_h}" color="${color}"/>
+    <xacro:rack_slot prefix="${prefix}" x="${start + 7.8}" i="6" n="${n}" depth="${depth}" pallet_z="${pallet_z}" box_h="${box_h}" color="${color}"/>
+    <xacro:rack_slot prefix="${prefix}" x="${start + 9.1}" i="7" n="${n}" depth="${depth}" pallet_z="${pallet_z}" box_h="${box_h}" color="${color}"/>
+  </xacro:macro>
+
+  <!--
+    托盘货架：长边沿模型局部 x 轴（yaw = 0 时沿世界 x，yaw = 1.5708 时沿世界 y）。
+    最底层货位做成一个整体碰撞盒，地图上是一条细长矩形；四根立柱有碰撞体；
+    横梁和二、三层货物只有 visual。
+  -->
+  <xacro:macro name="pallet_rack" params="name x y length depth height yaw:=0">
+    <xacro:property name="n" value="${(length - 0.1) // 1.3}"/>
+    <model name="${name}">
+      <static>true</static>
+      <pose>${x} ${y} 0 0 0 ${yaw}</pose>
+      <link name="link">
+        <!-- 四根立柱 -->
+        <xacro:box_col name="post_a" x="${-(length / 2.0 - 0.05)}" y="${-(depth / 2.0 - 0.05)}" z="${height / 2.0}" sx="0.1" sy="0.1" sz="${height}"/>
+        <xacro:box_vis name="post_a" x="${-(length / 2.0 - 0.05)}" y="${-(depth / 2.0 - 0.05)}" z="${height / 2.0}" sx="0.1" sy="0.1" sz="${height}" color="${C_RACK_UPRIGHT}"/>
+        <xacro:box_col name="post_b" x="${-(length / 2.0 - 0.05)}" y="${depth / 2.0 - 0.05}" z="${height / 2.0}" sx="0.1" sy="0.1" sz="${height}"/>
+        <xacro:box_vis name="post_b" x="${-(length / 2.0 - 0.05)}" y="${depth / 2.0 - 0.05}" z="${height / 2.0}" sx="0.1" sy="0.1" sz="${height}" color="${C_RACK_UPRIGHT}"/>
+        <xacro:box_col name="post_c" x="${length / 2.0 - 0.05}" y="${-(depth / 2.0 - 0.05)}" z="${height / 2.0}" sx="0.1" sy="0.1" sz="${height}"/>
+        <xacro:box_vis name="post_c" x="${length / 2.0 - 0.05}" y="${-(depth / 2.0 - 0.05)}" z="${height / 2.0}" sx="0.1" sy="0.1" sz="${height}" color="${C_RACK_UPRIGHT}"/>
+        <xacro:box_col name="post_d" x="${length / 2.0 - 0.05}" y="${depth / 2.0 - 0.05}" z="${height / 2.0}" sx="0.1" sy="0.1" sz="${height}"/>
+        <xacro:box_vis name="post_d" x="${length / 2.0 - 0.05}" y="${depth / 2.0 - 0.05}" z="${height / 2.0}" sx="0.1" sy="0.1" sz="${height}" color="${C_RACK_UPRIGHT}"/>
+        <!-- 最底层货物：整体碰撞盒，高 0.85 -->
+        <xacro:box_col name="base_goods" x="0" y="0" z="0.425" sx="${length - 0.2}" sy="${depth - 0.1}" sz="0.85"/>
+        <!-- 二、三层的横梁 -->
+        <xacro:box_vis name="beam_l2_a" x="0" y="${-(depth / 2.0 - 0.05)}" z="1.75" sx="${length - 0.2}" sy="0.1" sz="0.12" color="${C_RACK_BEAM}"/>
+        <xacro:box_vis name="beam_l2_b" x="0" y="${depth / 2.0 - 0.05}" z="1.75" sx="${length - 0.2}" sy="0.1" sz="0.12" color="${C_RACK_BEAM}"/>
+        <xacro:box_vis name="beam_l3_a" x="0" y="${-(depth / 2.0 - 0.05)}" z="2.65" sx="${length - 0.2}" sy="0.1" sz="0.12" color="${C_RACK_BEAM}"/>
+        <xacro:box_vis name="beam_l3_b" x="0" y="${depth / 2.0 - 0.05}" z="2.65" sx="${length - 0.2}" sy="0.1" sz="0.12" color="${C_RACK_BEAM}"/>
+        <!-- 三层货物；顶层故意少放一个 -->
+        <xacro:rack_row prefix="l1" n="${n}" depth="${depth}" pallet_z="0.0" box_h="0.65" color="${C_CARTON}"/>
+        <xacro:rack_row prefix="l2" n="${n}" depth="${depth}" pallet_z="1.81" box_h="0.6" color="${C_CRATE}"/>
+        <xacro:rack_row prefix="l3" n="${n - 1}" depth="${depth}" pallet_z="2.71" box_h="0.55" color="${C_WOOD_LIGHT}"/>
+      </link>
+    </model>
+  </xacro:macro>
+
+  <!-- ==================== 设备与家具 ==================== -->
+  <!-- 机床 / 设备：主体盒子有碰撞体；顶部和控制面板只有 visual -->
+  <xacro:macro name="machine" params="name x y sx sy sz yaw:=0 color:=${C_MACHINE}">
+    <model name="${name}">
+      <static>true</static>
+      <pose>${x} ${y} 0 0 0 ${yaw}</pose>
+      <link name="link">
+        <xacro:box_col name="body" x="0" y="0" z="${sz / 2.0}" sx="${sx}" sy="${sy}" sz="${sz}"/>
+        <xacro:box_vis name="body" x="0" y="0" z="${sz / 2.0}" sx="${sx}" sy="${sy}" sz="${sz}" color="${color}"/>
+        <xacro:box_vis name="top" x="${sx * 0.15}" y="0" z="${sz + 0.075}" sx="${sx * 0.5}" sy="${sy * 0.6}" sz="0.15" color="${C_DARK}"/>
+        <xacro:box_vis name="panel" x="${sx / 2.0 - 0.2}" y="${-(sy / 2.0 + 0.01)}" z="${sz * 0.6}" sx="0.35" sy="0.02" sz="0.3" color="${C_DARK}"/>
+      </link>
+    </model>
+  </xacro:macro>
+
+  <!-- 输送线：碰撞体是实心盒子（真实输送线只有支腿，这里取舍成看得见的障碍） -->
+  <xacro:macro name="conveyor" params="name x y length width height yaw:=0">
+    <model name="${name}">
+      <static>true</static>
+      <pose>${x} ${y} 0 0 0 ${yaw}</pose>
+      <link name="link">
+        <xacro:box_col name="frame" x="0" y="0" z="${height / 2.0}" sx="${length}" sy="${width}" sz="${height}"/>
+        <xacro:box_vis name="frame" x="0" y="0" z="${(height - 0.1) / 2.0}" sx="${length}" sy="${width}" sz="${height - 0.1}" color="${C_STEEL}"/>
+        <xacro:box_vis name="belt" x="0" y="0" z="${height - 0.05}" sx="${length}" sy="${width - 0.08}" sz="0.1" color="${C_DARK}"/>
+      </link>
+    </model>
+  </xacro:macro>
+
+  <!-- 办公桌：桌板、侧板、挡板、显示器 -->
+  <xacro:macro name="desk" params="name x y yaw:=0">
+    <model name="${name}">
+      <static>true</static>
+      <pose>${x} ${y} 0 0 0 ${yaw}</pose>
+      <link name="link">
+        <xacro:box_col name="body" x="0" y="0" z="0.36" sx="1.4" sy="0.7" sz="0.72"/>
+        <xacro:box_vis name="top" x="0" y="0" z="0.735" sx="1.4" sy="0.7" sz="0.03" color="${C_WOOD_LIGHT}"/>
+        <xacro:box_vis name="side_a" x="-0.68" y="0" z="0.36" sx="0.03" sy="0.66" sz="0.72" color="${C_STEEL}"/>
+        <xacro:box_vis name="side_b" x="0.68" y="0" z="0.36" sx="0.03" sy="0.66" sz="0.72" color="${C_STEEL}"/>
+        <xacro:box_vis name="back" x="0" y="0.335" z="0.5" sx="1.36" sy="0.02" sz="0.4" color="${C_STEEL}"/>
+        <xacro:box_vis name="monitor" x="0" y="0.18" z="1.0" sx="0.5" sy="0.04" sz="0.3" color="${C_DARK}"/>
+        <xacro:box_vis name="stand" x="0" y="0.18" z="0.83" sx="0.06" sy="0.06" sz="0.16" color="${C_DARK}"/>
+      </link>
+    </model>
+  </xacro:macro>
+
+  <!-- 椅子：碰撞体是半径 0.26 的圆柱（椅脚和轮子的范围），靠背在局部 +y 一侧 -->
+  <xacro:macro name="chair" params="name x y yaw:=0 color:=${C_CHAIR}">
+    <model name="${name}">
+      <static>true</static>
+      <pose>${x} ${y} 0 0 0 ${yaw}</pose>
+      <link name="link">
+        <xacro:cyl_col name="base" x="0" y="0" z="0.4" radius="0.26" length="0.8"/>
+        <xacro:cyl_vis name="base" x="0" y="0" z="0.075" radius="0.26" length="0.05" color="${C_DARK}"/>
+        <xacro:cyl_vis name="column" x="0" y="0" z="0.26" radius="0.03" length="0.32" color="${C_STEEL}"/>
+        <xacro:box_vis name="seat" x="0" y="0" z="0.445" sx="0.45" sy="0.45" sz="0.06" color="${color}"/>
+        <xacro:box_vis name="back" x="0" y="0.2" z="0.68" sx="0.42" sy="0.05" sz="0.45" color="${color}"/>
+      </link>
+    </model>
+  </xacro:macro>
+
+  <!-- 垃圾桶：圆柱桶身 + 深色桶盖 -->
+  <xacro:macro name="trash_bin" params="name x y color:=${C_BIN}">
+    <model name="${name}">
+      <static>true</static>
+      <pose>${x} ${y} 0 0 0 0</pose>
+      <link name="link">
+        <xacro:cyl_col name="body" x="0" y="0" z="0.45" radius="0.27" length="0.9"/>
+        <xacro:cyl_vis name="body" x="0" y="0" z="0.42" radius="0.27" length="0.84" color="${color}"/>
+        <xacro:cyl_vis name="lid" x="0" y="0" z="0.875" radius="0.285" length="0.05" color="${C_DARK}"/>
+      </link>
+    </model>
+  </xacro:macro>
+
+  <!-- 托盘货堆的一层（托盘 + 纸箱），第 i 层，共 layers 层 -->
+  <xacro:macro name="pallet_layer" params="name i layers">
+    <xacro:if value="${i &lt; layers}">
+      <xacro:box_vis name="${name}_pallet_${i}" x="0" y="0" z="${i * 0.45 + 0.07}" sx="1.2" sy="1.0" sz="0.14" color="${C_WOOD}"/>
+      <xacro:box_vis name="${name}_goods_${i}" x="0" y="0" z="${i * 0.45 + 0.14 + 0.155}" sx="1.1" sy="0.9" sz="0.31" color="${C_CARTON}"/>
+    </xacro:if>
+  </xacro:macro>
+
+  <!-- 托盘货堆：碰撞体是一个整体盒子，每层高 0.45，最多 4 层 -->
+  <xacro:macro name="pallet_stack" params="name x y yaw:=0 layers:=2">
+    <model name="${name}">
+      <static>true</static>
+      <pose>${x} ${y} 0 0 0 ${yaw}</pose>
+      <link name="link">
+        <xacro:box_col name="goods" x="0" y="0" z="${layers * 0.45 / 2.0}" sx="1.2" sy="1.0" sz="${layers * 0.45}"/>
+        <xacro:pallet_layer name="${name}" i="0" layers="${layers}"/>
+        <xacro:pallet_layer name="${name}" i="1" layers="${layers}"/>
+        <xacro:pallet_layer name="${name}" i="2" layers="${layers}"/>
+        <xacro:pallet_layer name="${name}" i="3" layers="${layers}"/>
+      </link>
+    </model>
+  </xacro:macro>
+
+  <!-- 交通锥：碰撞体是半径 0.14 的圆柱 -->
+  <xacro:macro name="cone" params="name x y">
+    <model name="${name}">
+      <static>true</static>
+      <pose>${x} ${y} 0 0 0 0</pose>
+      <link name="link">
+        <xacro:cyl_col name="body" x="0" y="0" z="0.25" radius="0.14" length="0.5"/>
+        <xacro:box_vis name="base" x="0" y="0" z="0.02" sx="0.36" sy="0.36" sz="0.04" color="${C_CONE}"/>
+        <xacro:cyl_vis name="body" x="0" y="0" z="0.27" radius="0.12" length="0.46" color="${C_CONE}"/>
+      </link>
+    </model>
+  </xacro:macro>
+
+</sdf>

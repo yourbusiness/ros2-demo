@@ -1,0 +1,10 @@
+# 充电点 = Go2 的出生点（世界坐标，也就是 odom / map 坐标）。
+# Go2 出生时车头朝充电桩，停在东门北侧、门轨和北侧货架端头之间的墙边，不占任何通道。
+#
+# 这一个文件是出生点的唯一出处：建图和巡检的 launch（放车位置、AMCL 初始位姿）、两条建图路线的
+# 起点和终点、测试都从这里读。巡检配置里的 charging_point 必须和它一致，有测试检查。
+# 充电桩模型在 worlds/factory_20x15_layout.xacro 里，它的正面必须在这个位姿正前方 0.48 m，也有测试检查。
+# 要挪充电点：改这里，同时挪 layout.xacro 里的充电桩，再跑 bash src/ros2_demo_go2_mapping/scripts/00_selftest.sh
+x: 9.40
+y: 2.15
+yaw: 0.0

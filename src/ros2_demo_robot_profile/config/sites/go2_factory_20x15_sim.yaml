@@ -1,0 +1,16 @@
+# Go2 20 m × 15 m 厂房仿真场地（默认 site）。
+# 换地图/换机器人/切实机时复制这份或新建一份，并把路径指到对应文件；
+# 用环境变量 ROS2_DEMO_SITE=<这份 yaml> 切换，脚本和 launch 都读同一份。
+name: go2_factory_20x15_sim
+mode: sim
+runtime_pattern: gz sim
+robot_profile: go2_sim
+map_yaml: src/ros2_demo_go2_mapping/maps/factory_20x15.yaml
+dock_yaml: src/ros2_demo_go2_mapping/config/dock.yaml
+patrol_config: src/ros2_demo_go2_patrol/config/go2_factory_20x15.yaml
+slam_params_file: src/ros2_demo_go2_mapping/config/slam_params.yaml
+nav2_params_file: src/ros2_demo_navigation/config/nav2_params.yaml
+auto_route: src/ros2_demo_go2_mapping/config/route_factory_20x15.yaml
+inner_route: src/ros2_demo_go2_mapping/config/route_factory_20x15_inner.yaml
+bringup_launch: src/ros2_demo_go2_mapping/launch/sim.launch.py
+runtime_env: src/ros2_demo_go2_mapping/config/runtime.env

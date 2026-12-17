@@ -1,8 +1,10 @@
 # Go2、TRON1、Lite3 接入 Gazebo Harmonic 设计
 
 - 日期：2026-12-13
-- 状态：已获用户批准，待实现
+- 状态：Go2 代码与配置已实施，最终运行验收未做；TRON1、Lite3 按用户要求暂停
 - 目标环境：macOS、ROS 2 Jazzy、Gazebo Harmonic、现有 `ros2-demo` colcon 工作空间
+
+> 2026-12-13 实施变更：Go2 不再采用下文原定的 `gz_ros2_control` 位置控制方案。对照实验确认本机该路径使用 `JointVelocityCmd` 时 Go2 与官方 cart 示例均出现 IMU `NaN`，用户已批准改用 Gazebo 原生 `JointPositionController`。当前接口、关节状态桥接和验证状态以 `docs/legged_robots_runbook.md` 为准；下文保留原始选型与后续两款机器人的计划，不代表已完成实现。
 
 ## 1. 目标与边界
 

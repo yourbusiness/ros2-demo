@@ -41,10 +41,14 @@ amcl:
     # Re-running "Startup" later reconfigures map_server and segfaults the composed
     # container on this macOS build (see docs/troubleshooting.md #3).
     set_initial_pose: true
+    # 这组值给 nav2_bringup 自带 stock 地图用（世界坐标系，机器人出生点 -2,-0.5）。
+    # 本项目自己 SLAM 的地图是“以出生点为原点”的，tb3_navigation.launch.py
+    # 会在启动时用 RewrittenYaml 覆盖成 (0, 0, 0)，不要直接改这里。
     initial_pose.x: -2.0
     initial_pose.y: -0.5
     initial_pose.z: 0.0
-    initial_pose.a: 0.0
+    # 注意：Jazzy 的键名是 initial_pose.yaw，不是 initial_pose.a。
+    initial_pose.yaw: 0.0
 
 bt_navigator:
   ros__parameters:

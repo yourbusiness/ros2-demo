@@ -1,0 +1,67 @@
+# Go2 厂房巡检配置（20 m × 15 m，正式地图 ros2_demo_go2_mapping/maps/factory_20x15.yaml）
+#
+# 坐标约定：世界坐标 = odom 坐标 = 建图后的 map 坐标，原点是厂房中心。
+# Go2 出生在充电点（东门北侧墙边，车头朝充电桩），出生位姿见建图包的 config/dock.yaml；
+# 下面的 charging_point 必须和它一致，有测试检查。
+# 机器人 frame/话题不写在这里：robot_profile 指向共享配置 go2_sim（ros2_demo_robot_profile），
+# 换机器狗/仿真还是实机时改 site 或 profile，不改巡检流程。
+#
+# 6 台生产设备各 2 个巡检点，都放在设备正前方的主干道上，朝向设备。
+# 每台设备的两个点由候选可到达区域（主干道空闲格、离障碍 ≥ 0.85 m）按固定随机种子抽取：
+# 左右各一点、横向偏移和车道 y 随机，6 台设备的相对点位模式互不相同（test_factory_points.py 会检查）。
+# 站位离设备正面约 1.85 m（北侧设备 y≈-0.2 到 -0.4，南侧设备 y≈+0.2 到 +0.4）：相机在机身前方 0.33 m、
+# 离地 0.36 m、垂直视野约 84°，能看到设备正面和 HMI 操作屏，也留出了 Nav2 终点容差 0.25 m 的余量。
+#
+# 点序 = 绕一圈，不来回折返（test_factory_points.py 会检查）：
+#   充电点（主干道东口旁）→ 去程沿南侧车道 y<0 一路向西：ne → nc → nw，朝北拍北侧 3 台
+#   → 在西端掉头 → 回程沿北侧车道 y>0 一路向东：sw → sc → se，朝南拍南侧 3 台 → 回充电点
+#
+# simulated_light_lux 是到点后模拟的光照，用来走“条件不满足 → 调整曝光 → 重试”的流程；
+# 改点位后跑  bash src/ros2_demo_go2_patrol/scripts/00_selftest.sh  会用正式地图检查每个点是否可达。
+
+frame_id: map
+robot_profile: go2_sim
+output_dir: patrol_results
+retry:
+  max_retries: 1
+  server_wait_timeout_s: 30.0
+  navigation_timeout_s: 120.0
+capture:
+  settle_timeout_s: 8.0
+  image_timeout_s: 5.0
+  stable_linear_speed_mps: 0.03
+  stable_angular_speed_rps: 0.05
+  illumination_min_lux: 100.0
+  illumination_max_lux: 1200.0
+  exposure_gain_min: 0.25
+  exposure_gain_max: 4.0
+  exposure_gain_step: 0.5
+charging:
+  duration_s: 10.0
+  initial_percent: 35.0
+# 中途模拟电量不足：巡完这个点位后触发一次：记录进度（progress.json）→ 返回充电点模拟充电
+# （15% → 100%，时长沿用 charging.duration_s）→ 从下一个未完成点位继续巡检。
+# after_waypoint 必须是 waypoints 里的点且不能是最后一个；battery_percent 必须小于 threshold_percent。
+low_battery:
+  after_waypoint: machine_nc_left
+  battery_percent: 15.0
+  threshold_percent: 20.0
+waypoints:
+  # ---- 去程：南侧车道（y < 0），从东往西，朝北拍北侧 3 台设备 ----
+  - {name: machine_ne_right, device: machine_ne, x: 5.75,  y: -0.30, yaw: 1.5707963, simulated_light_lux: 300.0}
+  - {name: machine_ne_left,  device: machine_ne, x: 4.55,  y: -0.30, yaw: 1.5707963, simulated_light_lux: 280.0}
+  - {name: machine_nc_right, device: machine_nc, x: 0.60,  y: -0.20, yaw: 1.5707963, simulated_light_lux: 260.0}
+  - {name: machine_nc_left,  device: machine_nc, x: -0.60, y: -0.29, yaw: 1.5707963, simulated_light_lux: 80.0}
+  - {name: machine_nw_right, device: machine_nw, x: -4.25, y: -0.38, yaw: 1.5707963, simulated_light_lux: 240.0}
+  - {name: machine_nw_left,  device: machine_nw, x: -5.45, y: -0.28, yaw: 1.5707963, simulated_light_lux: 220.0}
+  # ---- 西端掉头 ----
+  # ---- 回程：北侧车道（y > 0），从西往东，朝南拍南侧 3 台设备 ----
+  - {name: machine_sw_left,  device: machine_sw, x: -5.90, y: 0.19, yaw: -1.5707963, simulated_light_lux: 200.0}
+  - {name: machine_sw_right, device: machine_sw, x: -4.10, y: 0.32, yaw: -1.5707963, simulated_light_lux: 220.0}
+  - {name: machine_sc_left,  device: machine_sc, x: -0.45, y: 0.36, yaw: -1.5707963, simulated_light_lux: 240.0}
+  - {name: machine_sc_right, device: machine_sc, x: 0.75,  y: 0.31, yaw: -1.5707963, simulated_light_lux: 260.0}
+  - {name: machine_se_left,  device: machine_se, x: 4.10,  y: 0.19, yaw: -1.5707963, simulated_light_lux: 280.0}
+  - {name: machine_se_right, device: machine_se, x: 5.75,  y: 0.27, yaw: -1.5707963, simulated_light_lux: 300.0}
+# 充电点 = 出生点（东门北侧墙边，车头朝充电桩）。贴墙充电，离最近的障碍 0.48 m
+charging_point:
+  {name: charger, x: 9.40, y: 2.15, yaw: 0.0, simulated_light_lux: 300.0}

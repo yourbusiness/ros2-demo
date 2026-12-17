@@ -1,0 +1,123 @@
+# ros_gz_bridge 配置：Go2 建图仿真里 Gazebo 与 ROS 2 之间要桥接的话题。
+#
+# parameter_bridge 用 config_file 读入（见 launch/sim.launch.py）。
+# gz_topic_name 必须和下面两处一字不差，改任何一边都要同步：
+#   - urdf/go2_mapping.urdf.xacro 里各插件、传感器的 <topic>
+#   - launch/sim.launch.py 里放车用的模型名 MODEL_NAME（/model/<模型名>/...）
+#
+# 方向：GZ_TO_ROS = Gazebo 发、ROS 收；ROS_TO_GZ = ROS 发、Gazebo 收。
+
+# 仿真时钟：所有 use_sim_time 节点靠它推进
+- ros_topic_name: "/clock"
+  gz_topic_name: "/clock"
+  ros_type_name: "rosgraph_msgs/msg/Clock"
+  gz_type_name: "gz.msgs.Clock"
+  direction: GZ_TO_ROS
+
+# 顶部 2D 激光雷达：10 Hz、360 点、量程 0.15–25 m，frame_id = base_scan
+- ros_topic_name: "/scan"
+  gz_topic_name: "/scan"
+  ros_type_name: "sensor_msgs/msg/LaserScan"
+  gz_type_name: "gz.msgs.LaserScan"
+  direction: GZ_TO_ROS
+
+# 里程计：Gazebo 里机身的真实位姿和速度（OdometryPublisher），不是轮子圈的积分
+- ros_topic_name: "/odom"
+  gz_topic_name: "/odom"
+  ros_type_name: "nav_msgs/msg/Odometry"
+  gz_type_name: "gz.msgs.Odometry"
+  direction: GZ_TO_ROS
+
+# odom → base_footprint 的 TF：OdometryPublisher 发 Pose_V，帧名写在消息头里
+- ros_topic_name: "/tf"
+  gz_topic_name: "/model/go2/pose"
+  ros_type_name: "tf2_msgs/msg/TFMessage"
+  gz_type_name: "gz.msgs.Pose_V"
+  direction: GZ_TO_ROS
+
+# 12 个关节的关节状态：robot_state_publisher 用它发布腿部 TF
+- ros_topic_name: "/joint_states"
+  gz_topic_name: "/joint_states"
+  ros_type_name: "sensor_msgs/msg/JointState"
+  gz_type_name: "gz.msgs.Model"
+  direction: GZ_TO_ROS
+
+# 前置巡检相机：640×480 RGB，10 Hz
+- ros_topic_name: "/front_camera/image_raw"
+  gz_topic_name: "/front_camera/image_raw"
+  ros_type_name: "sensor_msgs/msg/Image"
+  gz_type_name: "gz.msgs.Image"
+  direction: GZ_TO_ROS
+
+# 速度指令：遥控、自动路线发机体系 Twist，Gazebo 的 DiffDrive 收
+- ros_topic_name: "/cmd_vel"
+  gz_topic_name: "/model/go2/cmd_vel"
+  ros_type_name: "geometry_msgs/msg/Twist"
+  gz_type_name: "gz.msgs.Twist"
+  direction: ROS_TO_GZ
+
+# 12 个关节的角度目标：步态动画节点（gait_anim）发，Gazebo 的关节控制器收。
+# 名单必须和 urdf/go2_mapping.urdf.xacro 里 12 个 JointPositionController 的 <topic> 一致，
+# 由 test_go2_model.py 核对。
+# 注意：每一条都要把类型和方向写全，不要用 YAML 的锚点继承（<<: *anchor）：
+# ros_gz_bridge 自带的 YAML 解析器不支持继承写法，继承的条目会被悄悄丢掉（2026-12-14 实测只建出 1 路）。
+- ros_topic_name: "/go2/joints/FL_hip_joint/cmd_pos"
+  gz_topic_name: "/go2/joints/FL_hip_joint/cmd_pos"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "gz.msgs.Double"
+  direction: ROS_TO_GZ
+- ros_topic_name: "/go2/joints/FL_thigh_joint/cmd_pos"
+  gz_topic_name: "/go2/joints/FL_thigh_joint/cmd_pos"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "gz.msgs.Double"
+  direction: ROS_TO_GZ
+- ros_topic_name: "/go2/joints/FL_calf_joint/cmd_pos"
+  gz_topic_name: "/go2/joints/FL_calf_joint/cmd_pos"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "gz.msgs.Double"
+  direction: ROS_TO_GZ
+- ros_topic_name: "/go2/joints/FR_hip_joint/cmd_pos"
+  gz_topic_name: "/go2/joints/FR_hip_joint/cmd_pos"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "gz.msgs.Double"
+  direction: ROS_TO_GZ
+- ros_topic_name: "/go2/joints/FR_thigh_joint/cmd_pos"
+  gz_topic_name: "/go2/joints/FR_thigh_joint/cmd_pos"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "gz.msgs.Double"
+  direction: ROS_TO_GZ
+- ros_topic_name: "/go2/joints/FR_calf_joint/cmd_pos"
+  gz_topic_name: "/go2/joints/FR_calf_joint/cmd_pos"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "gz.msgs.Double"
+  direction: ROS_TO_GZ
+- ros_topic_name: "/go2/joints/RL_hip_joint/cmd_pos"
+  gz_topic_name: "/go2/joints/RL_hip_joint/cmd_pos"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "gz.msgs.Double"
+  direction: ROS_TO_GZ
+- ros_topic_name: "/go2/joints/RL_thigh_joint/cmd_pos"
+  gz_topic_name: "/go2/joints/RL_thigh_joint/cmd_pos"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "gz.msgs.Double"
+  direction: ROS_TO_GZ
+- ros_topic_name: "/go2/joints/RL_calf_joint/cmd_pos"
+  gz_topic_name: "/go2/joints/RL_calf_joint/cmd_pos"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "gz.msgs.Double"
+  direction: ROS_TO_GZ
+- ros_topic_name: "/go2/joints/RR_hip_joint/cmd_pos"
+  gz_topic_name: "/go2/joints/RR_hip_joint/cmd_pos"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "gz.msgs.Double"
+  direction: ROS_TO_GZ
+- ros_topic_name: "/go2/joints/RR_thigh_joint/cmd_pos"
+  gz_topic_name: "/go2/joints/RR_thigh_joint/cmd_pos"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "gz.msgs.Double"
+  direction: ROS_TO_GZ
+- ros_topic_name: "/go2/joints/RR_calf_joint/cmd_pos"
+  gz_topic_name: "/go2/joints/RR_calf_joint/cmd_pos"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "gz.msgs.Double"
+  direction: ROS_TO_GZ

@@ -1,0 +1,36 @@
+# 关卡 11 · 巡检航点（tb3_sandbox 地图）
+#
+# 说明：
+#   - frame_id 必须是 AMCL 的全局坐标系（本项目是 map）。
+#   - 下面 4 个点来自关卡 10 在 tb3_sandbox 地图上的实测可用点。
+#   - 换地图后必须重新取点（见 docs/level11_plan.md 附录 A）。
+#   - 改完这个文件后，重新 colcon build --symlink-install 再运行。
+
+frame_id: map
+
+waypoints:
+  - name: meeting_room
+    x: 0.16
+    y: 0.80
+    yaw: 0.0
+
+  - name: north_corner
+    x: 1.76
+    y: 2.40
+    yaw: 1.57
+
+  - name: east_corner
+    x: 2.40
+    y: 2.40
+    yaw: 3.14
+
+  - name: south_corner
+    x: 2.36
+    y: -1.40
+    yaw: 0.0
+
+  - name: ori
+    x: 0.0
+    y: 0.0
+    yaw: 0.0
+

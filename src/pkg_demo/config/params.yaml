@@ -1,0 +1,15 @@
+# 关卡 05：用 YAML 文件代替命令行传参。
+# 每个键必须是节点的完全限定名：/命名空间/节点名
+/my_param_node:
+  ros__parameters:
+    robot_name: "Jarvis_22"
+    max_speed: 5.7
+    use_sim_time: false
+
+/robot1/my_talker:
+  ros__parameters:
+    use_sim_time: false
+
+/robot2/my_listener:
+  ros__parameters:
+    use_sim_time: false

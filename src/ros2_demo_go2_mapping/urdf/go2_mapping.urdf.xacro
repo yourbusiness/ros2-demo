@@ -1,0 +1,315 @@
+<?xml version="1.0"?>
+<!--
+  Go2 建图与巡检用的仿真模型：直接复用 ros2_demo_description 的 Go2 模型，不复制网格和连杆。
+
+  在原模型上加了五样东西：
+    1. base_footprint：地面上的投影坐标系，里程计、slam_toolbox、Nav2 都以它为机器人原点。
+    2. base_scan：顶部 2D 激光雷达（离地 0.44 m，360°，量程 0.15–25 m，10 Hz）。
+    3. 行走：两个看不见的小轮子负责落地和行走，用 Gazebo 的 DiffDrive 驱动；前后两个随动轮兜底，
+       /cmd_vel 是机体系指令，同时给出 /odom 和 odom → base_footprint 的 TF。
+    4. 站姿和步态：12 个关节由原生位置控制器保持，四条腿悬空（足底离地约 3 cm，不参与受力）；
+       机身走动时腿做对角小跑动画（ros2_demo_go2_mapping/gait_anim.py），停下回到站姿。
+       站姿被定义成关节的零位（见 ros2_demo_go2_mapping/stand_pose.py），所以一出生就在站姿。
+    5. 前置巡检相机：复用原模型的 front_camera 坐标系，朝机身 +x，发布 640×480 RGB 图像（10 Hz）。
+
+  为什么不用 VelocityControl：它每个物理步都会去重设整台机器的速度，作用在带关节的 Go2 上会让
+  物理发散（日志刷屏 Some links in model 'go2' have invalid poses）。DiffDrive 是 TB3 在用的，实测稳定。
+
+  机身比原模型抬高 0.03 m，给轮子留出高度，同时让脚不碰地：
+    base_footprint 贴地 → base 在上方 0.320 m → 两个驱动轮的最低点在地面。
+
+  用法（launch 会自动做）：
+    xacro go2_mapping.urdf.xacro | python3 -m ros2_demo_go2_mapping.stand_pose > go2_mapping.urdf
+    gz sdf -p go2_mapping.urdf
+-->
+<robot name="go2_mapping" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="$(find ros2_demo_description)/robots/go2/model.urdf"/>
+
+  <!-- 驱动轮半径；机身抬高量、足底离地高度都由它推出 -->
+  <xacro:property name="wheel_radius" value="0.030"/>
+  <xacro:property name="wheel_separation" value="0.30"/>
+  <xacro:property name="body_lift" value="0.030"/>
+  <!-- 随动轮比驱动轮多离地多少米：平时不接地，机身前后倾斜约 0.8° 时才接住 -->
+  <xacro:property name="trailer_clearance" value="0.003"/>
+  <xacro:property name="trailer_x" value="0.22"/>
+  <xacro:property name="orig_base_height" value="0.290"/>
+
+  <!-- ==================== 1. 地面投影坐标系 ==================== -->
+  <link name="base_footprint"/>
+
+  <joint name="base_footprint_joint" type="fixed">
+    <origin xyz="0 0 ${orig_base_height + body_lift}" rpy="0 0 0"/>
+    <parent link="base_footprint"/>
+    <child link="base"/>
+  </joint>
+
+  <!-- ==================== 2. 顶部激光雷达 ==================== -->
+  <link name="base_scan">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.15"/>
+      <inertia ixx="1e-4" ixy="0" ixz="0" iyy="1e-4" iyz="0" izz="1e-4"/>
+    </inertial>
+    <!-- 支架：从机身上方 0.088 m 到 0.132 m -->
+    <visual name="lidar_mount">
+      <origin xyz="0 0 -0.030" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.022" length="0.044"/>
+      </geometry>
+      <material name="lidar_mount_grey">
+        <color rgba="0.18 0.18 0.20 1.0"/>
+      </material>
+    </visual>
+    <!-- 雷达本体 -->
+    <visual name="lidar_head">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.042" length="0.040"/>
+      </geometry>
+      <material name="lidar_head_black">
+        <color rgba="0.06 0.06 0.07 1.0"/>
+      </material>
+    </visual>
+  </link>
+
+  <!-- 雷达离地 = 机身高度 0.320 + 0.120 = 0.440 m；高于机身和头部，不会被自己挡住 -->
+  <joint name="base_scan_joint" type="fixed">
+    <origin xyz="0.0 0.0 0.120" rpy="0 0 0"/>
+    <parent link="base"/>
+    <child link="base_scan"/>
+  </joint>
+
+  <!-- ==================== 3. 行走：两个隐藏的驱动轮 + 前后两个随动轮 ==================== -->
+  <!-- 驱动轮只有碰撞体、没有外观；轴向沿 y。最低点在地面（圆心高 wheel_radius） -->
+  <xacro:macro name="drive_wheel" params="prefix y">
+    <link name="${prefix}_wheel_link">
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <mass value="0.05"/>
+        <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+      </inertial>
+      <collision>
+        <origin xyz="0 0 0" rpy="1.5707963 0 0"/>
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="0.02"/>
+        </geometry>
+      </collision>
+    </link>
+    <joint name="${prefix}_wheel_joint" type="continuous">
+      <origin xyz="0.0 ${y} ${wheel_radius}" rpy="0 0 0"/>
+      <parent link="base_footprint"/>
+      <child link="${prefix}_wheel_link"/>
+      <axis xyz="0 1 0"/>
+    </joint>
+    <gazebo reference="${prefix}_wheel_link">
+      <collision>
+        <surface>
+          <friction>
+            <ode>
+              <mu>1.0</mu>
+              <mu2>1.0</mu2>
+            </ode>
+          </friction>
+        </surface>
+      </collision>
+    </gazebo>
+  </xacro:macro>
+
+  <xacro:drive_wheel prefix="left" y="${wheel_separation / 2.0}"/>
+  <xacro:drive_wheel prefix="right" y="${-wheel_separation / 2.0}"/>
+
+  <!--
+    前后两个隐藏的随动轮：和驱动轮同一种几何（横放的圆柱），不驱动，比驱动轮多离地 3 mm。
+    平时整机只靠两个驱动轮站在地面上；机身前后倾斜约 0.8° 时，其中一个随动轮接住，不会翻倒。
+    随动轮的摩擦保持默认值。
+
+    为什么这样设计（2026-12-13～14 逐次实测，每次都是拿 Gazebo 里的真实位姿和里程计对照）：
+      - 支撑件用球（固定球、球形关节的滚珠都试过）：球会先把机身托住，圆柱形的驱动轮吃不到重量，
+        里程计在走、机身几乎不动；
+      - 随动轮贴地：前进只走到指令的 82%，原地转 92° 实际只转了 1.2°；
+      - 随动轮抬高 3 mm：直线行驶误差 2 mm，恒速转向误差 0.6°，从静止开始减速转向 180° 实际转 170°。
+    轮子剩余的那点打滑不靠调摩擦解决，而是让里程计直接用机身的真实位姿（见第 6 节）。
+  -->
+  <xacro:macro name="trailer_wheel" params="prefix x">
+    <link name="${prefix}_wheel_link">
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <mass value="0.05"/>
+        <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+      </inertial>
+      <collision>
+        <origin xyz="0 0 0" rpy="1.5707963 0 0"/>
+        <geometry>
+          <cylinder radius="${wheel_radius - trailer_clearance}" length="0.02"/>
+        </geometry>
+      </collision>
+    </link>
+    <joint name="${prefix}_wheel_joint" type="continuous">
+      <origin xyz="${x} 0 ${wheel_radius}" rpy="0 0 0"/>
+      <parent link="base_footprint"/>
+      <child link="${prefix}_wheel_link"/>
+      <axis xyz="0 1 0"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:trailer_wheel prefix="front" x="${trailer_x}"/>
+  <xacro:trailer_wheel prefix="back" x="${-trailer_x}"/>
+
+  <!-- ==================== 4. 12 个关节：原生位置控制器保持站姿 ==================== -->
+  <!--
+    增益 200 / 0.5 是实测定的（2026-12-13～14，每次都拿 Gazebo 里的真实位姿对照）：
+      - 100 / 10：阻尼项相对腿的转动惯量（约 0.001）太强，在 3 ms 的物理步长下数值不稳定，
+        控制器自己在抖，把整机推得向后漂移（0.09 m/s），还让轮子打滑；
+      - 30 / 0.3：稳定，但太软，腿跟不上步态动画的目标（目标摆 0.28 rad，实际只摆 0.01 rad）；
+      - 200 / 0.5：稳定，机身静止时真实位姿不动；腿能跟上目标（目标 0.28 rad，实际 0.31 rad）。
+    理论界限：显式 PD 在步长 dt 下稳定的条件是 K < 4·I/dt²、D < 2·I/dt，I 取最轻连杆的 0.001，
+    即 K < 440、D < 0.67。再往上不要加。
+  -->
+  <!-- 这里的目标全是 0：launch 会在 xacro 之后执行 stand_pose，把站姿（大腿 0.9、小腿 -1.8）
+       变成关节的零位。这样机器人一出生就在站姿——Gazebo 这个插件的 initial_position 只是目标，
+       不会把关节摆过去，如果零位还是腿伸直，脚会插进地面。 -->
+  <xacro:macro name="go2_position_joint" params="name">
+    <gazebo>
+      <plugin filename="gz-sim-joint-position-controller-system"
+              name="gz::sim::systems::JointPositionController">
+        <joint_name>${name}</joint_name>
+        <topic>/go2/joints/${name}/cmd_pos</topic>
+        <initial_position>0.0</initial_position>
+        <p_gain>200.0</p_gain>
+        <d_gain>0.5</d_gain>
+      </plugin>
+    </gazebo>
+  </xacro:macro>
+
+  <xacro:macro name="go2_leg" params="prefix">
+    <xacro:go2_position_joint name="${prefix}_hip_joint"/>
+    <xacro:go2_position_joint name="${prefix}_thigh_joint"/>
+    <xacro:go2_position_joint name="${prefix}_calf_joint"/>
+  </xacro:macro>
+
+  <xacro:go2_leg prefix="FL"/>
+  <xacro:go2_leg prefix="FR"/>
+  <xacro:go2_leg prefix="RL"/>
+  <xacro:go2_leg prefix="RR"/>
+
+  <gazebo>
+    <plugin filename="gz-sim-joint-state-publisher-system"
+            name="gz::sim::systems::JointStatePublisher">
+      <topic>/joint_states</topic>
+      <update_rate>30</update_rate>
+      <joint_name>FL_hip_joint</joint_name>
+      <joint_name>FL_thigh_joint</joint_name>
+      <joint_name>FL_calf_joint</joint_name>
+      <joint_name>FR_hip_joint</joint_name>
+      <joint_name>FR_thigh_joint</joint_name>
+      <joint_name>FR_calf_joint</joint_name>
+      <joint_name>RL_hip_joint</joint_name>
+      <joint_name>RL_thigh_joint</joint_name>
+      <joint_name>RL_calf_joint</joint_name>
+      <joint_name>RR_hip_joint</joint_name>
+      <joint_name>RR_thigh_joint</joint_name>
+      <joint_name>RR_calf_joint</joint_name>
+    </plugin>
+  </gazebo>
+
+  <!-- ==================== 5. 差速驱动：/cmd_vel → 轮子 ==================== -->
+  <!-- 话题名都写绝对的，和 config/go2_bridge.yaml 一一对应 -->
+  <gazebo>
+    <plugin filename="gz-sim-diff-drive-system"
+            name="gz::sim::systems::DiffDrive">
+      <left_joint>left_wheel_joint</left_joint>
+      <right_joint>right_wheel_joint</right_joint>
+      <wheel_separation>${wheel_separation}</wheel_separation>
+      <wheel_radius>${wheel_radius}</wheel_radius>
+      <max_linear_acceleration>1.0</max_linear_acceleration>
+      <min_linear_acceleration>-1.0</min_linear_acceleration>
+      <max_angular_acceleration>2.0</max_angular_acceleration>
+      <min_angular_acceleration>-2.0</min_angular_acceleration>
+      <max_linear_velocity>0.5</max_linear_velocity>
+      <min_linear_velocity>-0.5</min_linear_velocity>
+      <max_angular_velocity>1.5</max_angular_velocity>
+      <min_angular_velocity>-1.5</min_angular_velocity>
+      <topic>/model/go2/cmd_vel</topic>
+      <!-- 下面两个是 DiffDrive 按“轮子转了多少圈”推算的里程计和 TF。轮子打滑时它不准，
+           所以放到没人用的话题上；真正给 ROS 用的 /odom 和 /tf 由下面的 OdometryPublisher 发布 -->
+      <odom_topic>/model/go2/wheel_odom</odom_topic>
+      <tf_topic>/model/go2/wheel_tf</tf_topic>
+      <frame_id>odom</frame_id>
+      <child_frame_id>base_footprint</child_frame_id>
+      <odom_publish_frequency>30</odom_publish_frequency>
+    </plugin>
+  </gazebo>
+
+  <!-- ==================== 6. 里程计：机身的真实位姿 ==================== -->
+  <!--
+    里程计用 Gazebo 里机身的真实位姿（odom 坐标系 = 出生时的世界坐标系），不用轮子转的圈数推算。
+    原因（2026-12-14 实测，里程计和真实位姿对照）：轮子驱动本身是稳定的，但从静止开始原地转向时轮子会打滑，
+    按“先全速、再减速到停”的方式转 180°，轮子计的是 180°、机身实际只转了 170°；
+    之后的直线行驶车就斜着开，9 米后横向偏 1.6 米，最后撞墙卡住，建出来的地图也被拉成弧形。
+    轮子只负责“动”，位置由这里给，SLAM 和走图脚本拿到的就是准的。
+  -->
+  <gazebo>
+    <plugin filename="gz-sim-odometry-publisher-system"
+            name="gz::sim::systems::OdometryPublisher">
+      <odom_frame>odom</odom_frame>
+      <robot_base_frame>base_footprint</robot_base_frame>
+      <odom_publish_frequency>30</odom_publish_frequency>
+      <odom_topic>/odom</odom_topic>
+      <dimensions>2</dimensions>
+    </plugin>
+  </gazebo>
+
+  <!-- 雷达装在 base_scan 的原点 -->
+  <gazebo reference="base_scan">
+    <sensor name="go2_lidar" type="gpu_lidar">
+      <always_on>true</always_on>
+      <visualize>true</visualize>
+      <update_rate>10</update_rate>
+      <topic>/scan</topic>
+      <gz_frame_id>base_scan</gz_frame_id>
+      <ray>
+        <scan>
+          <horizontal>
+            <samples>360</samples>
+            <resolution>1.0</resolution>
+            <min_angle>0.0</min_angle>
+            <max_angle>6.283185</max_angle>
+          </horizontal>
+        </scan>
+        <range>
+          <min>0.15</min>
+          <max>25.0</max>
+          <resolution>0.01</resolution>
+        </range>
+        <noise>
+          <type>gaussian</type>
+          <mean>0.0</mean>
+          <stddev>0.01</stddev>
+        </noise>
+      </ray>
+    </sensor>
+  </gazebo>
+
+  <!-- 前置巡检相机：复用原 Go2 模型的 front_camera 坐标系，朝机身 +x。 -->
+  <gazebo reference="front_camera">
+    <sensor name="go2_front_camera" type="camera">
+      <always_on>true</always_on>
+      <visualize>true</visualize>
+      <update_rate>10</update_rate>
+      <topic>/front_camera/image_raw</topic>
+      <gz_frame_id>front_camera</gz_frame_id>
+      <camera>
+        <horizontal_fov>1.745329252</horizontal_fov>
+        <image>
+          <width>640</width>
+          <height>480</height>
+          <format>R8G8B8</format>
+        </image>
+        <clip>
+          <near>0.05</near>
+          <far>30.0</far>
+        </clip>
+      </camera>
+    </sensor>
+  </gazebo>
+</robot>

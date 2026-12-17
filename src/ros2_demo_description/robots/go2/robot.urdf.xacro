@@ -1,0 +1,54 @@
+<?xml version="1.0"?>
+<robot name="go2_harmonic" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:arg name="robot_namespace" default="go2"/>
+  <xacro:include filename="$(find ros2_demo_description)/robots/go2/model.urdf"/>
+
+  <xacro:macro name="position_joint" params="name initial">
+    <gazebo>
+      <plugin filename="gz-sim-joint-position-controller-system"
+              name="gz::sim::systems::JointPositionController">
+        <joint_name>${name}</joint_name>
+        <topic>/$(arg robot_namespace)/joints/${name}/cmd_pos</topic>
+        <initial_position>${initial}</initial_position>
+        <p_gain>100.0</p_gain>
+        <d_gain>10.0</d_gain>
+      </plugin>
+    </gazebo>
+  </xacro:macro>
+  <xacro:macro name="leg" params="prefix">
+    <xacro:position_joint name="${prefix}_hip_joint" initial="0.0"/>
+    <xacro:position_joint name="${prefix}_thigh_joint" initial="0.9"/>
+    <xacro:position_joint name="${prefix}_calf_joint" initial="-1.8"/>
+  </xacro:macro>
+
+  <xacro:leg prefix="FL"/>
+  <xacro:leg prefix="FR"/>
+  <xacro:leg prefix="RL"/>
+  <xacro:leg prefix="RR"/>
+
+  <gazebo>
+    <plugin filename="gz-sim-joint-state-publisher-system"
+            name="gz::sim::systems::JointStatePublisher">
+      <topic>/$(arg robot_namespace)/joint_states</topic>
+      <joint_name>FL_hip_joint</joint_name>
+      <joint_name>FL_thigh_joint</joint_name>
+      <joint_name>FL_calf_joint</joint_name>
+      <joint_name>FR_hip_joint</joint_name>
+      <joint_name>FR_thigh_joint</joint_name>
+      <joint_name>FR_calf_joint</joint_name>
+      <joint_name>RL_hip_joint</joint_name>
+      <joint_name>RL_thigh_joint</joint_name>
+      <joint_name>RL_calf_joint</joint_name>
+      <joint_name>RR_hip_joint</joint_name>
+      <joint_name>RR_thigh_joint</joint_name>
+      <joint_name>RR_calf_joint</joint_name>
+    </plugin>
+  </gazebo>
+  <gazebo reference="imu">
+    <sensor name="imu_sensor" type="imu">
+      <always_on>true</always_on>
+      <update_rate>100</update_rate>
+      <topic>/$(arg robot_namespace)/imu/data</topic>
+    </sensor>
+  </gazebo>
+</robot>

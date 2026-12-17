@@ -1,0 +1,115 @@
+<?xml version="1.0"?>
+<!--
+  20 m × 15 m 对称厂房世界（Go2 建图与巡检专用）。
+
+  内部净尺寸：x ∈ [-10.0, +10.0]（20 m），y ∈ [-7.5, +7.5]（15 m），外墙厚 0.2 m。
+  原点 (0, 0) 是厂房几何中心，也是地图和 odom 坐标系的原点。
+  Go2 不在原点出生：它停在东门北侧墙边的充电桩前，车头朝充电桩，出生位姿见 config/dock.yaml。
+
+  本文件是入口，只放 Gazebo 插件、灯光、地面和初始相机：
+    形状与配色  factory_20x15_macros.xacro
+    充电桩      factory_20x15_dock.xacro（全厂房唯一不对称的东西）
+    主布局      factory_20x15_layout.xacro（外墙、大门、主干道、货架、设备、办公桌椅、充电桩的位置）
+    小物品      factory_20x15_details.xacro（垃圾桶、拖把、摆放区、消防柜、工具车）
+
+  用法（launch 会自动做第一步）：
+    xacro factory_20x15.sdf.xacro headless:=true > /tmp/factory_20x15.sdf
+    gz sdf -k /tmp/factory_20x15.sdf
+-->
+<sdf version="1.6" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:arg name="headless" default="true"/>
+
+  <world name="factory_20x15">
+    <plugin filename="gz-sim-physics-system"
+            name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system"
+            name="gz::sim::systems::UserCommands"/>
+    <!-- headless 时不加载 SceneBroadcaster：没有界面，不需要向外广播场景 -->
+    <xacro:unless value="$(arg headless)">
+      <plugin filename="gz-sim-scene-broadcaster-system"
+              name="gz::sim::systems::SceneBroadcaster"/>
+    </xacro:unless>
+    <!-- 雷达是 gpu_lidar，靠这个插件出数据 -->
+    <plugin filename="gz-sim-sensors-system"
+            name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+
+    <!-- 主光从南上方照下来，再补一盏弱光，保证各类素材颜色分得清 -->
+    <light name="sun" type="directional">
+      <cast_shadows>0</cast_shadows>
+      <pose>0 0 14 0 0 0</pose>
+      <diffuse>0.86 0.86 0.84 1</diffuse>
+      <specular>0.3 0.3 0.3 1</specular>
+      <attenuation>
+        <range>1000</range>
+        <constant>0.9</constant>
+        <linear>0.01</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <direction>-0.35 0.20 -0.92</direction>
+    </light>
+    <light name="fill_light" type="directional">
+      <cast_shadows>0</cast_shadows>
+      <pose>0 0 12 0 0 0</pose>
+      <diffuse>0.34 0.37 0.41 1</diffuse>
+      <specular>0.1 0.1 0.1 1</specular>
+      <direction>0.40 -0.30 -0.86</direction>
+    </light>
+
+    <!-- 打开界面时的初始相机：厂房正南侧上空，朝北俯视，整座厂房入镜 -->
+    <gui fullscreen="0">
+      <camera name="user_camera">
+        <pose>0.0 -15.5 17.0 0 0.80 1.5708</pose>
+        <view_controller>orbit</view_controller>
+        <projection_type>perspective</projection_type>
+      </camera>
+    </gui>
+
+    <scene>
+      <ambient>0.55 0.55 0.57 1</ambient>
+      <background>0.18 0.20 0.24 1</background>
+      <shadows>0</shadows>
+    </scene>
+
+    <physics name="3ms" type="ode">
+      <max_step_size>0.003</max_step_size>
+      <real_time_factor>1</real_time_factor>
+    </physics>
+
+    <!-- 地面：中心在厂房中心，尺寸留足余量（SDF 里平面只影响显示大小） -->
+    <model name="ground_plane">
+      <static>1</static>
+      <pose>0 0 0 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>60 60</size>
+            </plane>
+          </geometry>
+          <max_contacts>10</max_contacts>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>60 60</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.74 0.75 0.76 1</ambient>
+            <diffuse>0.74 0.75 0.76 1</diffuse>
+            <specular>0.05 0.05 0.05 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <xacro:include filename="factory_20x15_macros.xacro"/>
+    <xacro:include filename="factory_20x15_dock.xacro"/>
+    <xacro:include filename="factory_20x15_layout.xacro"/>
+    <xacro:include filename="factory_20x15_details.xacro"/>
+  </world>
+</sdf>

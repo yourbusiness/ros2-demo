@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>ros2_demo_rosdog_bringup</name>
+  <version>0.1.0</version>
+  <description>幻尔 ROSDog 实机接入包（预留）：机器人/场地配置、实机 bringup 模板、实机 SLAM 参数与 Humble 运行环境模板。</description>
+  <maintainer email="976587939@qq.com">marcus</maintainer>
+  <license>Apache-2.0</license>
+
+  <exec_depend>ros2_demo_robot_profile</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>xacro</exec_depend>
+
+  <test_depend>python3-pytest</test_depend>
+  <test_depend>python3-yaml</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

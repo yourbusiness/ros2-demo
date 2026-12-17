@@ -1,0 +1,101 @@
+# 20×15 对称厂房 · 自动建图路线②：内侧补盲
+#
+# 路线①走的是最外圈，路线②在设备、办公椅之间再走一个“日”字，
+# 把设备背面、设备之间、办公椅前面的区域扫到。
+# 坐标约定和出发位置同路线①：从充电点出发，走完停回充电点。
+# 路线：下到主干道 → 向西到 x = 2.5 → 向北穿过设备之间 → 沿北侧设备背面通道向西 →
+#       向南穿过设备之间 → 沿南侧设备背面通道向东 → 向北穿过设备之间回到主干道 →
+#       向东回到东门口 → 向北回到充电点 → 转回车头朝充电桩。
+# 全程约 43 m，0.25 m/s 加上转向约 3.5 分钟；10 次原地转向。
+
+linear_speed: 0.25
+angular_speed: 0.8
+heading_tolerance: 0.08
+segment_timeout: 300.0
+odom_timeout: 15.0
+
+segments:
+  # 1. 原地转向朝 -y
+  - type: turn
+    target: -1.5708
+
+  # 2. 沿东墙向南到主干道中线 y = 0（东门口）
+  - type: drive_y
+    target: 0.0
+    heading: -1.5708
+
+  # 3. 左转朝 -x
+  - type: turn
+    target: 3.1416
+
+  # 4. 沿主干道向西到 x = 2.5（中间设备和东侧设备之间）
+  - type: drive_x
+    target: 2.5
+    heading: 3.1416
+
+  # 5. 左转朝 +y
+  - type: turn
+    target: 1.5708
+
+  # 6. 向北穿过设备之间，到设备背面的通道 y = 3.68
+  - type: drive_y
+    target: 3.68
+    heading: 1.5708
+
+  # 7. 左转朝 -x
+  - type: turn
+    target: 3.1416
+
+  # 8. 沿北侧设备背面通道向西到 x = -2.5
+  - type: drive_x
+    target: -2.5
+    heading: 3.1416
+
+  # 9. 右转朝 -y
+  - type: turn
+    target: -1.5708
+
+  # 10. 向南穿过设备之间，一直到南侧设备背面的通道 y = -3.68
+  - type: drive_y
+    target: -3.68
+    heading: -1.5708
+
+  # 11. 左转朝 +x
+  - type: turn
+    target: 0.0
+
+  # 12. 沿南侧设备背面通道向东到 x = 2.5
+  - type: drive_x
+    target: 2.5
+    heading: 0.0
+
+  # 13. 左转朝 +y
+  - type: turn
+    target: 1.5708
+
+  # 14. 向北穿过设备之间，回到主干道中线 y = 0
+  - type: drive_y
+    target: 0.0
+    heading: 1.5708
+
+  # 15. 右转朝 +x
+  - type: turn
+    target: 0.0
+
+  # 16. 沿主干道向东回到东门口 x = 9.4
+  - type: drive_x
+    target: 9.4
+    heading: 0.0
+
+  # 17. 左转朝 +y
+  - type: turn
+    target: 1.5708
+
+  # 18. 向北回到充电点 y = 2.15
+  - type: drive_y
+    target: 2.15
+    heading: 1.5708
+
+  # 19. 原地转向，转回车头朝充电桩
+  - type: turn
+    target: 0.0

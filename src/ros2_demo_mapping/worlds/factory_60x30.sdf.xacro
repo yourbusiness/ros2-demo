@@ -1,0 +1,112 @@
+<?xml version="1.0"?>
+<!--
+  15 m × 10 m 横向厂房世界（建图专用，无隔间、无死角）。
+
+  说明：文件名和 world name 沿用 factory_60x30，是历史名称；实际内部净范围
+  x ∈ [-2, 13]（15 m），y ∈ [-2, 8]（10 m）。出生点 (0, 0)，朝 +x，
+  所以建图后 map 坐标约等于世界坐标。
+  本文件是入口，只放插件、灯光、地面、相机：
+    形状在 factory_macros.xacro，坐标在 factory_layout.xacro 和 factory_clutter.xacro。
+
+  用法（launch 会自动做第一步）：
+    xacro factory_60x30.sdf.xacro headless:=true > /tmp/factory_60x30.sdf
+    gz sdf -k /tmp/factory_60x30.sdf
+-->
+<sdf version="1.6" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:arg name="headless" default="true"/>
+
+  <world name="factory_60x30">
+    <!-- 插件集合与 nav2_minimal_tb3_sim/worlds/tb3_sandbox.sdf.xacro 保持一致 -->
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+    <plugin
+      filename="gz-sim-user-commands-system"
+      name="gz::sim::systems::UserCommands">
+    </plugin>
+    <!-- headless 时不加载 SceneBroadcaster：没有 GUI，不需要向客户端广播场景 -->
+    <xacro:unless value="$(arg headless)">
+      <plugin
+        filename="gz-sim-scene-broadcaster-system"
+        name="gz::sim::systems::SceneBroadcaster">
+      </plugin>
+    </xacro:unless>
+    <plugin
+      filename="gz-sim-sensors-system"
+      name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin
+      filename="gz-sim-imu-system"
+      name="gz::sim::systems::Imu">
+    </plugin>
+
+    <light name="sun" type="directional">
+      <cast_shadows>0</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.8 0.8 0.8 1</diffuse>
+      <specular>0.8 0.8 0.8 1</specular>
+      <attenuation>
+        <range>1000</range>
+        <constant>0.9</constant>
+        <linear>0.01</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <!-- 打开 GUI 时的初始相机：厂房南侧上空，朝北俯视 -->
+    <gui fullscreen="0">
+      <camera name="user_camera">
+        <pose>5.5 -10 12 0 0.75 1.5708</pose>
+        <view_controller>orbit</view_controller>
+        <projection_type>perspective</projection_type>
+      </camera>
+    </gui>
+
+    <!-- 地面放在厂房中心，尺寸留足余量（SDF 里平面的 size 只影响显示） -->
+    <model name="ground_plane">
+      <static>1</static>
+      <pose>5.5 3 0 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>60 60</size>
+            </plane>
+          </geometry>
+          <max_contacts>10</max_contacts>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>60 60</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.8 0.8 0.8 1</ambient>
+            <diffuse>0.8 0.8 0.8 1</diffuse>
+            <specular>0.8 0.8 0.8 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <scene>
+      <shadows>0</shadows>
+    </scene>
+
+    <physics name="3ms" type="ode">
+      <max_step_size>0.003</max_step_size>
+      <real_time_factor>1</real_time_factor>
+    </physics>
+
+    <xacro:include filename="factory_macros.xacro"/>
+    <xacro:include filename="factory_layout.xacro"/>
+    <xacro:include filename="factory_clutter.xacro"/>
+
+  </world>
+</sdf>

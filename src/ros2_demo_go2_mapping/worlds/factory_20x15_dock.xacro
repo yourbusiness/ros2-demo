@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<!--
+  充电桩：Go2 的出生点就停在它前面，出生位姿见 config/dock.yaml。
+
+  宏的局部 -x 是正面（朝室内），机器人车头朝局部 +x 停在前面。
+  桩体有碰撞体、穿过雷达的 0.44 m 扫描面，地图上看得见；指示灯和地面上的充电位框只有外观。
+  全厂房只有这一个充电桩，是布局里唯一不对称的东西（test_world_20x15.py 里登记为 ASYMMETRIC_MODELS）。
+
+  用法：<xacro:charging_dock name="charger_dock_east" x="9.94" y="2.15" yaw="0.0"/>
+       桩体中心贴在墙面内侧（东墙内表面 x = 10.0），正面在 x = 9.88。
+  必须在 factory_20x15_macros.xacro 之后 include：这里用到了 box_col、box_vis、floor_patch 和 C_BEACON_G。
+-->
+<sdf version="1.6" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:property name="C_DOCK" value="0.20 0.22 0.26"/>
+  <xacro:property name="C_DOCK_PAD" value="0.20 0.62 0.40"/>
+
+  <xacro:macro name="charging_dock" params="name x y yaw:=0.0 depth:=0.12 width:=0.50 height:=0.70">
+    <xacro:property name="front" value="${-depth / 2.0}"/>
+    <model name="${name}">
+      <static>true</static>
+      <pose>${x} ${y} 0 0 0 ${yaw}</pose>
+      <link name="link">
+        <xacro:box_col name="body" x="0" y="0" z="${height / 2.0}"
+                       sx="${depth}" sy="${width}" sz="${height}"/>
+        <xacro:box_vis name="body" x="0" y="0" z="${height / 2.0}"
+                       sx="${depth}" sy="${width}" sz="${height}" color="${C_DOCK}"/>
+        <!-- 正面顶部一条绿灯，只有外观 -->
+        <xacro:box_vis name="light" x="${front - 0.015}" y="0" z="${height - 0.10}"
+                       sx="0.03" sy="${width - 0.16}" sz="0.05" color="${C_BEACON_G}"/>
+        <!-- 充电位框：机器人停车的位置，只有外观，雷达看不到 -->
+        <xacro:floor_patch name="pad" x="${front - 0.40}" y="0" sx="0.70" sy="0.70"
+                           color="${C_DOCK_PAD}" z="0.004"/>
+      </link>
+    </model>
+  </xacro:macro>
+</sdf>

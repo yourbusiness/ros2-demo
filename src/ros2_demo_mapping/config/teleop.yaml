@@ -1,0 +1,16 @@
+# teleop_arrow 的参数。加载方式：
+#   ros2 run ros2_demo_mapping teleop_arrow --ros-args \
+#       --params-file "$(ros2 pkg prefix ros2_demo_mapping)/share/ros2_demo_mapping/config/teleop.yaml"
+# 键名 teleop_arrow 必须和节点名一致，否则参数不会生效。
+teleop_arrow:
+  ros__parameters:
+    # 前进 / 后退速度（m/s）。0.25 m/s 时两次扫描间隔 200 ms，
+    # 帧间位移约 5 cm，扫描匹配仍能稳定收敛；再快容易出重影。
+    linear_speed: 0.25
+    # 原地转向角速度（rad/s）
+    angular_speed: 0.8
+    # 多久没收到按键算“松开”（秒）。必须大于系统的按键首次重复延迟
+    # （macOS 默认约 0.4 s），否则按住方向键时车会走走停停。
+    key_timeout: 0.6
+    # /cmd_vel 发布频率（Hz）
+    publish_rate: 10.0

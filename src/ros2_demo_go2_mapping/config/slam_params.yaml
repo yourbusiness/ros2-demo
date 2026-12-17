@@ -1,0 +1,90 @@
+# slam_toolbox 参数（Go2 20×15 厂房建图用）。
+#
+# 值基本和上游默认文件 mapper_params_online_async.yaml 一致；不同的几项都在行尾或上一行标了“本机”或“实测”，
+# 并写了原因。其余只加了中文注释。要调参数就改这个文件，不要改 /opt/homebrew 下的系统文件。
+# 顶层键名 slam_toolbox 必须和节点名一致，否则参数不会生效。
+
+slam_toolbox:
+  ros__parameters:
+
+    # ---------- 求解器 ----------
+    solver_plugin: solver_plugins::CeresSolver
+    ceres_linear_solver: SPARSE_NORMAL_CHOLESKY
+    ceres_preconditioner: SCHUR_JACOBI
+    ceres_trust_strategy: LEVENBERG_MARQUARDT
+    ceres_dogleg_type: TRADITIONAL_DOGLEG
+    ceres_loss_function: None
+
+    # ---------- 坐标系和话题 ----------
+    # 三个 frame 名和 Go2 建图模型的 TF 树一字不差：
+    #   map → odom（slam_toolbox 发）→ base_footprint（Gazebo 发）→ base → base_scan
+    odom_frame: odom
+    map_frame: map
+    base_frame: base_footprint
+    scan_topic: /scan
+    use_map_saver: true
+    mode: mapping
+
+    # ---------- 时间与地图 ----------
+    debug_logging: false
+    throttle_scans: 1
+    # map→odom 的发布周期（秒）；0 表示不发布
+    transform_publish_period: 0.02
+    # /map 的发布间隔（秒）：5.0 就是 0.2 Hz，RViz 里地图一卡一卡地长是正常的
+    map_update_interval: 5.0
+    # 地图分辨率（米/格）：20×15 的厂房建满约 400×300 格
+    resolution: 0.05
+    restamp_tf: false
+    # 栅格化地图时采用的雷达距离范围（米）。本机：和 Go2 雷达量程 25 m 一致
+    min_laser_range: 0.0
+    max_laser_range: 25.0
+    minimum_time_interval: 0.5
+    transform_timeout: 0.2
+    tf_buffer_duration: 30.0
+    stack_size_to_use: 40000000
+    enable_interactive_mode: true
+
+    # ---------- 建图与回环 ----------
+    use_scan_matching: true
+    use_scan_barycenter: true
+    # 每走 0.5 m 处理一帧扫描；heading 只在 precise 模式下参与
+    minimum_travel_distance: 0.5
+    minimum_travel_heading: 0.5
+    check_min_dist_and_heading_precisely: false
+    scan_buffer_size: 10
+    scan_buffer_maximum_scan_distance: 10.0
+    link_match_minimum_response_fine: 0.1
+    link_scan_maximum_distance: 1.5
+    # 回环：在 3 m 范围内找历史节点，连续 10 个节点匹配上才算回环
+    loop_search_maximum_distance: 3.0
+    do_loop_closing: true
+    loop_match_minimum_chain_size: 10
+    loop_match_maximum_variance_coarse: 3.0
+    loop_match_minimum_response_coarse: 0.35
+    loop_match_minimum_response_fine: 0.45
+
+    # ---------- 相关性搜索（扫描匹配） ----------
+    correlation_search_space_dimension: 0.5
+    correlation_search_space_resolution: 0.01
+    # 实测：匹配核的标准差（米）。上游默认 0.1 比远处相邻两束激光的间距还宽，响应面几乎是平的，
+    # 每次修正就带着偏（路线①一圈下来朝向漂 2.4°）。改成 0.02 后一圈只漂 0.4°。
+    correlation_search_space_smear_deviation: 0.02
+
+    # ---------- 相关性搜索（回环） ----------
+    loop_search_space_dimension: 8.0
+    loop_search_space_resolution: 0.05
+    loop_search_space_smear_deviation: 0.03
+
+    # ---------- 扫描匹配器 ----------
+    distance_variance_penalty: 0.5
+    angle_variance_penalty: 1.0
+    fine_search_angle_offset: 0.00349
+    coarse_search_angle_offset: 0.349
+    # 实测：角度搜索一档多少弧度。上游默认 0.0349（2°）太粗：回到起点时本来该把漂移拉回来的那次修正
+    # 不触发，地图出现双线。改成 0.0087（0.5°）后每次都能触发。
+    coarse_angle_resolution: 0.0087
+    minimum_angle_penalty: 0.9
+    minimum_distance_penalty: 0.5
+    use_response_expansion: true
+    min_pass_through: 2
+    occupancy_threshold: 0.1

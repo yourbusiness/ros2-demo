@@ -1,0 +1,229 @@
+<?xml version="1.0"?>
+<!--
+  关卡 09–11 · 12 m × 10 m 厂房世界。
+
+  坐标约定：
+    机器人出生点 (0, 0, 0)，朝 +x；建图后 map 坐标 ≈ 世界坐标。
+    内部净范围 x ∈ [-1, 11]，y ∈ [-1, 9]；四面围墙厚 0.2 m、高 1.5 m。
+
+  障碍物：
+    6 条长条形货架（西侧 A1–A3，东侧 B1–B3）
+    6 个圆柱设备 / 立柱（C1–C6）
+    全部 static，同时提供 collision 和 visual：
+      collision 供 gpu_lidar 产生回波，visual 供 Gazebo / RViz 显示。
+
+  用法：
+    xacro factory_12x10.sdf.xacro headless:=true > /tmp/factory.sdf
+    gz sdf -k /tmp/factory.sdf
+-->
+<sdf version="1.6" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:arg name="headless" default="true"/>
+
+  <world name="factory_12x10">
+    <!-- 与 nav2_minimal_tb3_sim/worlds/tb3_sandbox.sdf.xacro 保持一致的插件集合 -->
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+    <plugin
+      filename="gz-sim-user-commands-system"
+      name="gz::sim::systems::UserCommands">
+    </plugin>
+    <xacro:unless value="$(arg headless)">
+      <plugin
+        filename="gz-sim-scene-broadcaster-system"
+        name="gz::sim::systems::SceneBroadcaster">
+      </plugin>
+    </xacro:unless>
+    <plugin
+      filename="gz-sim-sensors-system"
+      name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin
+      filename="gz-sim-imu-system"
+      name="gz::sim::systems::Imu">
+    </plugin>
+
+    <light name="sun" type="directional">
+      <cast_shadows>0</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.8 0.8 0.8 1</diffuse>
+      <specular>0.8 0.8 0.8 1</specular>
+      <attenuation>
+        <range>1000</range>
+        <constant>0.9</constant>
+        <linear>0.01</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <model name="ground_plane">
+      <static>1</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>100 100</size>
+            </plane>
+          </geometry>
+          <max_contacts>10</max_contacts>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>100 100</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.8 0.8 0.8 1</ambient>
+            <diffuse>0.8 0.8 0.8 1</diffuse>
+            <specular>0.8 0.8 0.8 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <scene>
+      <shadows>0</shadows>
+    </scene>
+
+    <physics name="3ms" type="ode">
+      <max_step_size>0.003</max_step_size>
+      <real_time_factor>1</real_time_factor>
+    </physics>
+
+    <!-- ==================================================================
+         通用宏：长条形货架 / 围墙（box）
+         ================================================================== -->
+    <xacro:macro name="box_obstacle" params="name x y z sx sy sz r g b">
+      <model name="${name}">
+        <static>true</static>
+        <pose>${x} ${y} ${z} 0 0 0</pose>
+        <link name="link">
+          <collision name="collision">
+            <geometry>
+              <box>
+                <size>${sx} ${sy} ${sz}</size>
+              </box>
+            </geometry>
+          </collision>
+          <visual name="visual">
+            <geometry>
+              <box>
+                <size>${sx} ${sy} ${sz}</size>
+              </box>
+            </geometry>
+            <material>
+              <ambient>${r} ${g} ${b} 1</ambient>
+              <diffuse>${r} ${g} ${b} 1</diffuse>
+              <specular>0.1 0.1 0.1 1</specular>
+            </material>
+          </visual>
+        </link>
+      </model>
+    </xacro:macro>
+
+    <!-- ==================================================================
+         通用宏：圆柱设备 / 立柱（cylinder）
+         ================================================================== -->
+    <xacro:macro name="cylinder_obstacle" params="name x y radius height r g b">
+      <model name="${name}">
+        <static>true</static>
+        <pose>${x} ${y} ${height / 2.0} 0 0 0</pose>
+        <link name="link">
+          <collision name="collision">
+            <geometry>
+              <cylinder>
+                <radius>${radius}</radius>
+                <length>${height}</length>
+              </cylinder>
+            </geometry>
+          </collision>
+          <visual name="visual">
+            <geometry>
+              <cylinder>
+                <radius>${radius}</radius>
+                <length>${height}</length>
+              </cylinder>
+            </geometry>
+            <material>
+              <ambient>${r} ${g} ${b} 1</ambient>
+              <diffuse>${r} ${g} ${b} 1</diffuse>
+              <specular>0.1 0.1 0.1 1</specular>
+            </material>
+          </visual>
+        </link>
+      </model>
+    </xacro:macro>
+
+    <!-- ==================================================================
+         四面围墙：厚 0.2 m、高 1.5 m，内部净范围 x[-1,11] y[-1,9]
+         ================================================================== -->
+    <xacro:box_obstacle name="wall_south"
+      x="5.0" y="-1.1" z="0.75" sx="12.4" sy="0.2" sz="1.5"
+      r="0.55" g="0.55" b="0.55"/>
+    <xacro:box_obstacle name="wall_north"
+      x="5.0" y="9.1" z="0.75" sx="12.4" sy="0.2" sz="1.5"
+      r="0.55" g="0.55" b="0.55"/>
+    <xacro:box_obstacle name="wall_west"
+      x="-1.1" y="4.0" z="0.75" sx="0.2" sy="10.4" sz="1.5"
+      r="0.55" g="0.55" b="0.55"/>
+    <xacro:box_obstacle name="wall_east"
+      x="11.1" y="4.0" z="0.75" sx="0.2" sy="10.4" sz="1.5"
+      r="0.55" g="0.55" b="0.55"/>
+
+    <!-- ==================================================================
+         西侧货架 A1–A3：长 2.6 m，x ∈ [1.2, 3.8]，y 中心 2.2 / 4.0 / 5.8
+         ================================================================== -->
+    <xacro:box_obstacle name="rack_a1"
+      x="2.5" y="2.2" z="0.6" sx="2.6" sy="0.4" sz="1.2"
+      r="0.85" g="0.45" b="0.15"/>
+    <xacro:box_obstacle name="rack_a2"
+      x="2.5" y="4.0" z="0.6" sx="2.6" sy="0.4" sz="1.2"
+      r="0.85" g="0.45" b="0.15"/>
+    <xacro:box_obstacle name="rack_a3"
+      x="2.5" y="5.8" z="0.6" sx="2.6" sy="0.4" sz="1.2"
+      r="0.85" g="0.45" b="0.15"/>
+
+    <!-- ==================================================================
+         东侧货架 B1–B3：长 2.2 m，x ∈ [6.9, 9.1]，y 中心 2.2 / 4.0 / 5.8
+         ================================================================== -->
+    <xacro:box_obstacle name="rack_b1"
+      x="8.0" y="2.2" z="0.6" sx="2.2" sy="0.4" sz="1.2"
+      r="0.20" g="0.45" b="0.80"/>
+    <xacro:box_obstacle name="rack_b2"
+      x="8.0" y="4.0" z="0.6" sx="2.2" sy="0.4" sz="1.2"
+      r="0.20" g="0.45" b="0.80"/>
+    <xacro:box_obstacle name="rack_b3"
+      x="8.0" y="5.8" z="0.6" sx="2.2" sy="0.4" sz="1.2"
+      r="0.20" g="0.45" b="0.80"/>
+
+    <!-- ==================================================================
+         圆柱设备 / 立柱：半径 0.3 m、高 1.2 m
+         C1–C4 贴货架角，C5–C6 独立放在北侧通道
+         ================================================================== -->
+    <xacro:cylinder_obstacle name="pillar_c1"
+      x="1.3" y="1.3" radius="0.30" height="1.2"
+      r="0.90" g="0.75" b="0.20"/>
+    <xacro:cylinder_obstacle name="pillar_c2"
+      x="3.7" y="6.7" radius="0.30" height="1.2"
+      r="0.90" g="0.75" b="0.20"/>
+    <xacro:cylinder_obstacle name="pillar_c3"
+      x="6.9" y="1.3" radius="0.30" height="1.2"
+      r="0.90" g="0.75" b="0.20"/>
+    <xacro:cylinder_obstacle name="pillar_c4"
+      x="9.1" y="6.7" radius="0.30" height="1.2"
+      r="0.90" g="0.75" b="0.20"/>
+    <xacro:cylinder_obstacle name="pillar_c5"
+      x="3.0" y="8.0" radius="0.30" height="1.2"
+      r="0.90" g="0.75" b="0.20"/>
+    <xacro:cylinder_obstacle name="pillar_c6"
+      x="8.0" y="8.0" radius="0.30" height="1.2"
+      r="0.90" g="0.75" b="0.20"/>
+
+  </world>
+</sdf>

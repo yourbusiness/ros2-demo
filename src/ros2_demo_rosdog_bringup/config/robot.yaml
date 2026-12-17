@@ -1,0 +1,74 @@
+# 幻尔 ROSDog 实机配置（预留）。已填的是公开资料/报告里能确定的参数；
+# 标【待厂商确认】的字段先按当前默认预留，到货验收时用 ros2 topic list -t / tf2_tools view_frames
+# 核对后只改这份文件，不需要改建图/巡检流程代码。
+name: rosdog
+mode: real
+
+frames:
+  map: map
+  odom: odom
+  # 【待厂商确认】官方 URDF/TF 树的 base frame，可能是 base_footprint 或 base_link
+  base: base_footprint
+  # 【待厂商确认】COIN-D6 雷达的 frame 名
+  scan: base_scan
+  # 【待厂商确认】2 MP USB 相机的 frame 名
+  camera: front_camera
+
+topics:
+  # 【待厂商确认】雷达/里程计/相机驱动发布的话题名
+  scan: /scan
+  # 若用 robot_localization EKF 融合 IMU/腿部运动学，改成 /odometry/filtered
+  odom: /odom
+  joints: /joint_states
+  camera: /front_camera/image_raw
+  clock: /clock
+  cmd_vel: /cmd_vel
+  # 【待厂商确认】厂商提供 sensor_msgs/BatteryState 时填话题；留空 = 未知/不支持
+  battery: ''
+
+sensors:
+  # 实机用系统时钟，不要求 /clock；use_sim_time 由 mode: real 推导为 false
+  require_clock: false
+  scan_min_rate_hz: 5.0
+  scan_min_valid_ratio: 0.3
+  # COIN-D6 约 400 点/圈（0.9°），具体点数【待厂商确认】，先不做点数硬校验
+  scan_expected_points: null
+  # 步态里程计频率/精度未知，先按 10 Hz 下限；到货后实测再调
+  odom_min_rate_hz: 10.0
+  joints_min_rate_hz: 5.0
+  # 实机 12 腿 + 3 臂 + 夹爪，关节名单【待厂商确认】，先只要求有数据
+  joints_expected_count: null
+  camera_min_rate_hz: 1.0
+  # 【待厂商确认】驱动输出编码（rgb8/bgr8/mono8 等）；留空 = 不检查
+  camera_encoding: ''
+  map_resolution: 0.05
+
+lidar:
+  # COIN-D6 公开规格：0.05–12 m（另有资料写 0.06–12 m），10 Hz、0.9°
+  range_min: 0.05
+  range_max: 12.0
+
+motion:
+  # 337 × 172 × 208 mm，按外接圆并给步态摆动留余量；实测后确认
+  robot_radius: 0.25
+  # 实机步态限速先保守给定，实测稳定后再提高；同时用于 nav2 的 vx_max/wz_max 改写
+  max_linear_speed_mps: 0.25
+  max_angular_speed_rps: 0.8
+
+nav2:
+  # 【待机器人上核对】Humble 的 nav2_bringup 生命周期节点清单（Jazzy 的 route_server /
+  # docking_server 在 Humble 默认不存在，已去掉）；到货后按实际安装版本核对
+  lifecycle_nodes:
+    - map_server
+    - amcl
+    - controller_server
+    - smoother_server
+    - planner_server
+    - behavior_server
+    - velocity_smoother
+    - collision_monitor
+    - bt_navigator
+    - waypoint_follower
+
+# 公开资料没有自动回充/充电桩；返航到充电点后如实记录“需人工换电/充电”
+charging_mode: manual

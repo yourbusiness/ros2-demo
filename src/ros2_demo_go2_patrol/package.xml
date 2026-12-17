@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>ros2_demo_go2_patrol</name>
+  <version>0.1.0</version>
+  <description>Go2 20 m × 15 m 厂房自动巡检专用包：逐点导航、巡检条件检查、相机拍照存档、失败重试与跳过、返航模拟充电、一键体检与监控脚本。</description>
+  <maintainer email="976587939@qq.com">marcus</maintainer>
+  <license>Apache-2.0</license>
+
+  <depend>rclpy</depend>
+  <depend>action_msgs</depend>
+  <depend>geometry_msgs</depend>
+  <depend>lifecycle_msgs</depend>
+  <depend>nav2_msgs</depend>
+  <depend>nav_msgs</depend>
+  <depend>sensor_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>tf2_ros</depend>
+
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <!-- 复用：配置错误类型、yaw 转四元数与航点转位姿（ros2_demo_patrol）、体检判定规则（ros2_demo_go2_mapping）、
+       Nav2 参数文件（ros2_demo_navigation）、Go2 仿真与正式地图（ros2_demo_go2_mapping） -->
+  <exec_depend>ros2_demo_patrol</exec_depend>
+  <exec_depend>ros2_demo_robot_profile</exec_depend>
+  <exec_depend>ros2_demo_go2_mapping</exec_depend>
+  <exec_depend>ros2_demo_navigation</exec_depend>
+  <exec_depend>nav2_bringup</exec_depend>
+  <exec_depend>nav2_common</exec_depend>
+  <exec_depend>nav2_rviz_plugins</exec_depend>
+  <exec_depend>rviz2</exec_depend>
+
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

@@ -1,0 +1,20 @@
+# ROSDog 实机场地配置（预留）。
+# 用 ROS2_DEMO_SITE=src/ros2_demo_rosdog_bringup/config/site.yaml 切换；
+# 实机建图、测绘巡检点后补齐 map_yaml 指向的地图和 patrol_rosdog.yaml。
+name: rosdog_factory_default
+mode: real
+# 实机不检查 gz sim 进程；如果官方驱动有固定进程名，可填在这里做启动前检查
+runtime_pattern: ''
+robot_profile: src/ros2_demo_rosdog_bringup/config/robot.yaml
+map_yaml: src/ros2_demo_rosdog_bringup/maps/factory.yaml
+dock_yaml: src/ros2_demo_rosdog_bringup/config/dock.yaml
+patrol_config: src/ros2_demo_rosdog_bringup/config/patrol_rosdog.yaml
+slam_params_file: src/ros2_demo_rosdog_bringup/config/slam_params_rosdog.yaml
+# 实机待办：在 Ubuntu 22.04 + Humble 上用 nav2_bringup 自带参数重建
+# src/ros2_demo_rosdog_bringup/config/nav2_params_humble.yaml 后改到这里（不要直接照搬 Jazzy 参数）
+nav2_params_file: src/ros2_demo_navigation/config/nav2_params.yaml
+# 实机首轮只用遥控建图；验证里程计/速度后再按真实地图写自动路线
+auto_route: ''
+inner_route: ''
+bringup_launch: src/ros2_demo_rosdog_bringup/launch/robot.launch.py
+runtime_env: src/ros2_demo_rosdog_bringup/config/runtime.env

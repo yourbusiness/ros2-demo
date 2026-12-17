@@ -1,0 +1,121 @@
+<?xml version="1.0"?>
+<!--
+  20 m × 15 m 横向对称厂房的主布局：外墙、左右大门、主干道、货架、大型设备、并列办公桌椅、地面分区。
+
+  坐标约定：
+    - 内部净范围 x ∈ [-10.0, +10.0]，y ∈ [-7.5, +7.5]；原点 (0, 0) 是厂房中心，也是地图和 odom 坐标系的原点。
+    - 整座厂房关于 x=0、y=0 对称，唯一的例外是充电桩：只有一个，贴在东墙上。
+    - Go2 出生在充电桩正前方（东门北侧墙边），车头朝充电桩；出生位姿见 config/dock.yaml。
+    - 主干道 y ∈ [-1.5, +1.5]，宽 3 m，东西贯通到两扇大门。
+
+  摆放（括号里是净距，test_factory_20x15_world.py 会逐项检查）：
+    大门        西墙、东墙正中，各宽 3 m
+    货架 4 排   两扇大门两侧各两排，长边沿 y；离东西外墙 1.20，离南北外墙 1.65
+    大型设备 6  主干道两侧各 3 台，x = -5 / 0 / +5；设备正面朝主干道，离主干道边线 0.15
+                设备之间 2.80；设备背面到办公椅 1.46
+    办公桌椅 6  每台设备正后方一排双人桌 + 两把椅子；桌背到外墙 1.80；相邻两排之间 2.60
+                货架到办公桌 1.80
+-->
+<sdf version="1.6" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ==================== 外墙与两扇大门 ==================== -->
+  <!-- 南墙、北墙：中心线 y = ∓7.60，两端到 ±10.20，和东西墙的端头搭上 -->
+  <xacro:wall_segment name="wall_south" x1="-10.20" y1="-7.60" x2="10.20" y2="-7.60"/>
+  <xacro:wall_segment name="wall_north" x1="10.20" y1="7.60" x2="-10.20" y2="7.60"/>
+
+  <!-- 东墙 x = +10.10：从南往北写，室内在行进方向左侧；大门占 y ∈ [-1.5, +1.5] -->
+  <xacro:wall_segment name="wall_east_south" x1="10.10" y1="-7.50" x2="10.10" y2="-1.50"/>
+  <xacro:factory_gate name="door_east_main_leaf" x1="10.10" y1="-1.50" x2="10.10" y2="1.50"/>
+  <xacro:wall_segment name="wall_east_north" x1="10.10" y1="1.50" x2="10.10" y2="7.50"/>
+
+  <!-- 西墙 x = -10.10：从北往南写，室内同样在行进方向左侧 -->
+  <xacro:wall_segment name="wall_west_north" x1="-10.10" y1="7.50" x2="-10.10" y2="1.50"/>
+  <xacro:factory_gate name="door_west_main_leaf" x1="-10.10" y1="1.50" x2="-10.10" y2="-1.50"/>
+  <xacro:wall_segment name="wall_west_south" x1="-10.10" y1="-1.50" x2="-10.10" y2="-7.50"/>
+
+  <!-- ==================== 充电桩（1 个） ==================== -->
+  <!-- 贴东墙，在大门门轨（y = 1.64）和北侧货架端头（y = 2.65）之间那段墙边；桩体正面在 x = 9.88。
+       Go2 出生在它正前方 (9.40, 2.15)、车头朝它，位姿见 config/dock.yaml；挪充电桩时要一起挪那个文件。
+       挪了之后跑 00_selftest.sh：test_world_dock.py 会检查两者还对得上。 -->
+  <xacro:charging_dock name="charger_dock_east" x="9.94" y="2.15" yaw="0.0"/>
+
+  <!-- ==================== 长条形货架（4 排） ==================== -->
+  <!-- 中心 x = ±8.40，长边沿 y，占 y ∈ [2.65, 5.85] -->
+  <xacro:long_pallet_rack name="rack_west_north" x="-8.40" y="4.25"/>
+  <xacro:long_pallet_rack name="rack_west_south" x="-8.40" y="-4.25"/>
+  <xacro:long_pallet_rack name="rack_east_north" x="8.40"  y="4.25"/>
+  <xacro:long_pallet_rack name="rack_east_south" x="8.40"  y="-4.25"/>
+
+  <!-- ==================== 大型生产设备（6 台） ==================== -->
+  <!-- 正面都朝主干道；设备本身左右对称，所以六台摆出来整座厂房是镜像对称的 -->
+  <!-- 北侧 3 台：正面朝 -y（主干道） -->
+  <xacro:production_machine name="machine_nw" x="-5.00" y="2.30" yaw="0.0"/>
+  <xacro:production_machine name="machine_nc" x="0.00"  y="2.30" yaw="0.0"/>
+  <xacro:production_machine name="machine_ne" x="5.00"  y="2.30" yaw="0.0"/>
+  <!-- 南侧 3 台：正面朝 +y（主干道），和北侧关于 y = 0 对称 -->
+  <xacro:production_machine name="machine_sw" x="-5.00" y="-2.30" yaw="3.14159265"/>
+  <xacro:production_machine name="machine_sc" x="0.00"  y="-2.30" yaw="3.14159265"/>
+  <xacro:production_machine name="machine_se" x="5.00"  y="-2.30" yaw="3.14159265"/>
+
+  <!-- ==================== 并列办公桌椅（6 排，每排 2 个工位） ==================== -->
+  <!-- 北侧：桌子中心 y = 5.35，椅子 y = 4.65，椅背朝主干道 -->
+  <xacro:double_desk name="desk_nw" x="-5.00" y="5.35" yaw="0.0"/>
+  <xacro:office_chair name="chair_nw_1" x="-5.60" y="4.65" yaw="3.14159265"/>
+  <xacro:office_chair name="chair_nw_2" x="-4.40" y="4.65" yaw="3.14159265"/>
+
+  <xacro:double_desk name="desk_nc" x="0.00" y="5.35" yaw="0.0"/>
+  <xacro:office_chair name="chair_nc_1" x="-0.60" y="4.65" yaw="3.14159265"/>
+  <xacro:office_chair name="chair_nc_2" x="0.60"  y="4.65" yaw="3.14159265"/>
+
+  <xacro:double_desk name="desk_ne" x="5.00" y="5.35" yaw="0.0"/>
+  <xacro:office_chair name="chair_ne_1" x="4.40"  y="4.65" yaw="3.14159265"/>
+  <xacro:office_chair name="chair_ne_2" x="5.60"  y="4.65" yaw="3.14159265"/>
+
+  <!-- 南侧：关于 y = 0 镜像 -->
+  <xacro:double_desk name="desk_sw" x="-5.00" y="-5.35" yaw="3.14159265"/>
+  <xacro:office_chair name="chair_sw_1" x="-5.60" y="-4.65" yaw="0.0"/>
+  <xacro:office_chair name="chair_sw_2" x="-4.40" y="-4.65" yaw="0.0"/>
+
+  <xacro:double_desk name="desk_sc" x="0.00" y="-5.35" yaw="3.14159265"/>
+  <xacro:office_chair name="chair_sc_1" x="-0.60" y="-4.65" yaw="0.0"/>
+  <xacro:office_chair name="chair_sc_2" x="0.60"  y="-4.65" yaw="0.0"/>
+
+  <xacro:double_desk name="desk_se" x="5.00" y="-5.35" yaw="3.14159265"/>
+  <xacro:office_chair name="chair_se_1" x="4.40"  y="-4.65" yaw="0.0"/>
+  <xacro:office_chair name="chair_se_2" x="5.60"  y="-4.65" yaw="0.0"/>
+
+  <!-- ==================== 地面分区与标线（只有外观，雷达看不到） ==================== -->
+  <model name="floor_markings">
+    <static>true</static>
+    <link name="link">
+      <!-- 货架区：暖灰 -->
+      <xacro:floor_patch name="zone_rack_wn" x="-8.40" y="4.25"  sx="1.20" sy="3.60" color="${C_FLOOR_RACK}"/>
+      <xacro:floor_patch name="zone_rack_ws" x="-8.40" y="-4.25" sx="1.20" sy="3.60" color="${C_FLOOR_RACK}"/>
+      <xacro:floor_patch name="zone_rack_en" x="8.40"  y="4.25"  sx="1.20" sy="3.60" color="${C_FLOOR_RACK}"/>
+      <xacro:floor_patch name="zone_rack_es" x="8.40"  y="-4.25" sx="1.20" sy="3.60" color="${C_FLOOR_RACK}"/>
+      <!-- 生产设备区：淡青 -->
+      <xacro:floor_patch name="zone_mach_n" x="0.00" y="2.30"  sx="13.20" sy="1.60" color="${C_FLOOR_MACH}"/>
+      <xacro:floor_patch name="zone_mach_s" x="0.00" y="-2.30" sx="13.20" sy="1.60" color="${C_FLOOR_MACH}"/>
+      <!-- 办公区：浅蓝灰 -->
+      <xacro:floor_patch name="zone_off_n" x="0.00" y="5.10"  sx="13.20" sy="1.60" color="${C_FLOOR_OFFICE}"/>
+      <xacro:floor_patch name="zone_off_s" x="0.00" y="-5.10" sx="13.20" sy="1.60" color="${C_FLOOR_OFFICE}"/>
+      <!-- 主干道：深灰路面 + 两侧黄色边线 + 白色虚线中线 -->
+      <xacro:floor_patch name="main_aisle" x="0.00" y="0.00" sx="20.00" sy="3.00" color="${C_FLOOR_MAIN}"/>
+      <xacro:floor_patch name="line_main_n" x="0.00" y="1.44"  sx="20.00" sy="0.09" color="${C_HAZARD_Y}" z="0.004"/>
+      <xacro:floor_patch name="line_main_s" x="0.00" y="-1.44" sx="20.00" sy="0.09" color="${C_HAZARD_Y}" z="0.004"/>
+      <xacro:floor_patch name="dash_1" x="-7.50" y="0.00" sx="1.40" sy="0.07" color="${C_WHITE}" z="0.004"/>
+      <xacro:floor_patch name="dash_2" x="-4.50" y="0.00" sx="1.40" sy="0.07" color="${C_WHITE}" z="0.004"/>
+      <xacro:floor_patch name="dash_3" x="-1.50" y="0.00" sx="1.40" sy="0.07" color="${C_WHITE}" z="0.004"/>
+      <xacro:floor_patch name="dash_4" x="1.50"  y="0.00" sx="1.40" sy="0.07" color="${C_WHITE}" z="0.004"/>
+      <xacro:floor_patch name="dash_5" x="4.50"  y="0.00" sx="1.40" sy="0.07" color="${C_WHITE}" z="0.004"/>
+      <xacro:floor_patch name="dash_6" x="7.50"  y="0.00" sx="1.40" sy="0.07" color="${C_WHITE}" z="0.004"/>
+      <!-- 地图和 odom 的原点：绿色十字标（厂房几何中心，不是出生点） -->
+      <xacro:floor_patch name="origin_h" x="0.00" y="0.00" sx="0.50" sy="0.06" color="${C_BEACON_G}" z="0.005"/>
+      <xacro:floor_patch name="origin_v" x="0.00" y="0.00" sx="0.06" sy="0.50" color="${C_BEACON_G}" z="0.005"/>
+      <!-- 大门内侧的黄色警示带 -->
+      <xacro:floor_patch name="gate_pad_w" x="-9.65" y="0.00" sx="0.50" sy="2.80" color="${C_HAZARD_Y}" z="0.004"/>
+      <xacro:floor_patch name="gate_pad_e" x="9.65"  y="0.00" sx="0.50" sy="2.80" color="${C_HAZARD_Y}" z="0.004"/>
+    </link>
+  </model>
+
+</sdf>

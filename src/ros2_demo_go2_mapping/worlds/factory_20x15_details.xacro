@@ -1,0 +1,54 @@
+<?xml version="1.0"?>
+<!--
+  20 m × 15 m 对称厂房的零星小物品。
+
+  摆放规则（test_factory_20x15_world.py 会检查）：
+    - 不占主干道，不挡任何通道：全部靠墙，或者紧贴大型设备 / 办公桌 / 货架摆放；
+    - 高度都穿过雷达的 0.44 m 扫描面，地图上看得见；
+    - 关于 x=0、y=0 对称。
+
+  一览：
+    垃圾桶 6 个   4 个绿桶贴在办公桌两端（x = ±6.48, y = ±5.35）
+                  2 个蓝桶靠南北墙中点（x = 0, y = ±7.22）
+    拖把桶 4 组   靠南北墙、货架外侧（x = ±7.20, y = ±7.29）
+    摆放区 4 处   靠南北墙，办公桌之间（x = ±2.50, y = ±7.23），地面有黄框
+    消防点 4 处   靠南北墙（x = ±4.50, y = ±7.37）
+    工具车 4 辆   紧靠最外侧 4 台大型设备的端面（x = ±6.38, y = ±2.30）
+-->
+<sdf version="1.6" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ==================== 垃圾桶（6 个） ==================== -->
+  <xacro:trash_bin name="bin_desk_nw" x="-6.48" y="5.35"  color="${C_BIN_GREEN}"/>
+  <xacro:trash_bin name="bin_desk_ne" x="6.48"  y="5.35"  color="${C_BIN_GREEN}"/>
+  <xacro:trash_bin name="bin_desk_sw" x="-6.48" y="-5.35" color="${C_BIN_GREEN}"/>
+  <xacro:trash_bin name="bin_desk_se" x="6.48"  y="-5.35" color="${C_BIN_GREEN}"/>
+  <xacro:trash_bin name="bin_wall_n"  x="0.00"  y="7.22"  color="${C_BIN_BLUE}"/>
+  <xacro:trash_bin name="bin_wall_s"  x="0.00"  y="-7.22" color="${C_BIN_BLUE}"/>
+
+  <!-- ==================== 拖把与榨水桶（4 组） ==================== -->
+  <!-- 榨水器在局部 +x 侧：西侧两组榨水器朝东，东侧两组朝西，左右对称 -->
+  <xacro:mop_station name="mop_nw" x="-7.20" y="7.29"  yaw="0.0"/>
+  <xacro:mop_station name="mop_ne" x="7.20"  y="7.29"  yaw="3.14159265"/>
+  <xacro:mop_station name="mop_sw" x="-7.20" y="-7.29" yaw="0.0"/>
+  <xacro:mop_station name="mop_se" x="7.20"  y="-7.29" yaw="3.14159265"/>
+
+  <!-- ==================== 特定物品摆放区（4 处） ==================== -->
+  <!-- 抽屉面板、料箱朝向室内 -->
+  <xacro:staging_zone name="staging_nw" x="-2.50" y="7.23"  yaw="0.0"/>
+  <xacro:staging_zone name="staging_ne" x="2.50"  y="7.23"  yaw="0.0"/>
+  <xacro:staging_zone name="staging_sw" x="-2.50" y="-7.23" yaw="3.14159265"/>
+  <xacro:staging_zone name="staging_se" x="2.50"  y="-7.23" yaw="3.14159265"/>
+
+  <!-- ==================== 消防器材点（4 处） ==================== -->
+  <xacro:fire_point name="fire_nw" x="-4.50" y="7.37"  yaw="0.0"/>
+  <xacro:fire_point name="fire_ne" x="4.50"  y="7.37"  yaw="0.0"/>
+  <xacro:fire_point name="fire_sw" x="-4.50" y="-7.37" yaw="3.14159265"/>
+  <xacro:fire_point name="fire_se" x="4.50"  y="-7.37" yaw="3.14159265"/>
+
+  <!-- ==================== 移动工具车（4 辆） ==================== -->
+  <xacro:tool_cart name="cart_nw" x="-6.38" y="2.30"  yaw="0.0"/>
+  <xacro:tool_cart name="cart_ne" x="6.38"  y="2.30"  yaw="3.14159265"/>
+  <xacro:tool_cart name="cart_sw" x="-6.38" y="-2.30" yaw="0.0"/>
+  <xacro:tool_cart name="cart_se" x="6.38"  y="-2.30" yaw="3.14159265"/>
+
+</sdf>

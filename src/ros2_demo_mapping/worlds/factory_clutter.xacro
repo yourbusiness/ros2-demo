@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<!--
+  主通道（y -1–1）上的杂物。位置和朝角都是不规则的，模拟现场随手堆放的东西。
+
+  两条约束（test_world.py 会检查）：
+    - 每件杂物都落在主通道范围内；
+    - 离自动建图路线的中心线 y = 0 至少 0.6 m，遥控时要绕着走，自动路线不会被挡住。
+  想再加几件：照下面的写法加一行，名字以 clutter_ 开头，然后重新跑
+    python3 -m pytest src/ros2_demo_mapping/test/test_world.py -q
+  文件名沿用 factory_clutter.xacro；入口仍是 factory_60x30.sdf.xacro。
+-->
+<sdf version="1.6" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:box_model name="clutter_carton_1" x="2.0" y="0.8" sx="0.6" sy="0.4" sz="0.5" yaw="0.3" color="${C_CARTON}"/>
+  <xacro:cone name="clutter_cone_1" x="5.0" y="-0.75"/>
+  <xacro:cylinder_model name="clutter_drum_1" x="8.5" y="0.85" radius="0.25" height="0.8" color="${C_DRUM}"/>
+
+</sdf>

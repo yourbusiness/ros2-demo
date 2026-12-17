@@ -1,0 +1,106 @@
+# 20×15 对称厂房 · 自动建图路线①：外圈主回环
+#
+# 用法（04_drive.sh 会自动带上）：
+#   python3 tools/drive_factory_loop.py --route <本文件>
+#
+# 坐标约定：出生时 odom = 世界坐标，所以 target 就是厂房坐标。出发时车停在充电点、车头朝充电桩，
+# 出生位姿见 config/dock.yaml；路线走完停回同一个位置、同一个朝向。
+# 路线：转向朝 -y → 沿东墙下到主干道东口 → 向西走完整条主干道到西门 → 贴西墙向北 →
+#       沿北墙向东 → 贴东墙向南 → 沿南墙向西 → 贴西墙向北回到主干道 → 向东走完整条主干道 →
+#       向北回到充电点 → 转回车头朝充电桩。
+# 全程约 105 m，0.25 m/s 加上转向约 7.5 分钟；10 次原地转向。
+# 最后沿主干道回到东口正好回到出发的地方，SLAM 借这次重访修正一圈累计的漂移，所以终点必须还是充电点。
+# 路线离任何障碍至少 0.48 m（经过充电桩门口那一段），由 test_world_20x15.py 检查；改路线后重新跑 pytest。
+
+linear_speed: 0.25
+angular_speed: 0.8
+heading_tolerance: 0.08
+# 最长一段（沿北墙、南墙、主干道）18.8 m，0.25 m/s 要 75 s，超时留足余量
+segment_timeout: 300.0
+odom_timeout: 15.0
+
+segments:
+  # 1. 原地转向朝 -y
+  - type: turn
+    target: -1.5708
+
+  # 2. 沿东墙向南到主干道中线 y = 0（东门口）
+  - type: drive_y
+    target: 0.0
+    heading: -1.5708
+
+  # 3. 左转朝 -x
+  - type: turn
+    target: 3.1416
+
+  # 4. 沿主干道向西到 x = -9.4（西墙和货架之间）
+  - type: drive_x
+    target: -9.4
+    heading: 3.1416
+
+  # 5. 左转朝 +y
+  - type: turn
+    target: 1.5708
+
+  # 6. 贴西墙向北到 y = 6.45（货架和北墙之间）
+  - type: drive_y
+    target: 6.45
+    heading: 1.5708
+
+  # 7. 左转朝 +x
+  - type: turn
+    target: 0.0
+
+  # 8. 沿北墙后面向东到 x = 9.4
+  - type: drive_x
+    target: 9.4
+    heading: 0.0
+
+  # 9. 左转朝 -y
+  - type: turn
+    target: -1.5708
+
+  # 10. 贴东墙向南到 y = -6.45（经过充电桩门口，x = 9.4 离它 0.48 m）
+  - type: drive_y
+    target: -6.45
+    heading: -1.5708
+
+  # 11. 左转朝 -x
+  - type: turn
+    target: 3.1416
+
+  # 12. 沿南墙后面向西到 x = -9.4
+  - type: drive_x
+    target: -9.4
+    heading: 3.1416
+
+  # 13. 左转朝 +y
+  - type: turn
+    target: 1.5708
+
+  # 14. 贴西墙向北回到主干道中线 y = 0
+  - type: drive_y
+    target: 0.0
+    heading: 1.5708
+
+  # 15. 左转朝 +x
+  - type: turn
+    target: 0.0
+
+  # 16. 沿主干道向东回到东门口 x = 9.4
+  - type: drive_x
+    target: 9.4
+    heading: 0.0
+
+  # 17. 左转朝 +y
+  - type: turn
+    target: 1.5708
+
+  # 18. 向北回到充电点 y = 2.15
+  - type: drive_y
+    target: 2.15
+    heading: 1.5708
+
+  # 19. 原地转向，转回车头朝充电桩
+  - type: turn
+    target: 0.0

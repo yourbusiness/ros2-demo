@@ -1,0 +1,433 @@
+{
+  "run_id": "20261216_125126_076142",
+  "status": "succeeded",
+  "started_at": "2026-12-16T12:51:26+08:00",
+  "finished_at": "2026-12-16T12:55:14+08:00",
+  "counts": {
+    "total": 12,
+    "succeeded": 12,
+    "skipped": 0
+  },
+  "points": [
+    {
+      "name": "machine_ne_right",
+      "device": "machine_ne",
+      "status": "succeeded",
+      "target_pose": {
+        "x": 5.75,
+        "y": -0.3,
+        "yaw": 1.5707963
+      },
+      "actual_pose": {
+        "frame_id": "map",
+        "x": 5.705623755889866,
+        "y": -0.3848299448438899,
+        "orientation": {
+          "x": -0.0022864843240557736,
+          "y": 0.004162161119121384,
+          "z": 0.7669075407578332,
+          "w": 0.6417400348529197
+        }
+      },
+      "timestamp": "2026-12-16T12:51:50+08:00",
+      "photo": "images/machine_ne_right.png",
+      "exposure_gain": 1.0,
+      "measurements": {
+        "simulated": true,
+        "temperature_c": 43.99,
+        "vibration_mm_s": 4.429,
+        "pressure_mpa": 0.539
+      },
+      "effective_lux": 300.0,
+      "condition_adjustments": []
+    },
+    {
+      "name": "machine_ne_left",
+      "device": "machine_ne",
+      "status": "succeeded",
+      "target_pose": {
+        "x": 4.55,
+        "y": -0.3,
+        "yaw": 1.5707963
+      },
+      "actual_pose": {
+        "frame_id": "map",
+        "x": 4.561063889033487,
+        "y": -0.2805612057231173,
+        "orientation": {
+          "x": 0.007341379272060381,
+          "y": -0.004484566022033179,
+          "z": 0.7681675460961254,
+          "w": 0.6401910761191809
+        }
+      },
+      "timestamp": "2026-12-16T12:51:59+08:00",
+      "photo": "images/machine_ne_left.png",
+      "exposure_gain": 1.0,
+      "measurements": {
+        "simulated": true,
+        "temperature_c": 38.42,
+        "vibration_mm_s": 2.996,
+        "pressure_mpa": 0.649
+      },
+      "effective_lux": 280.0,
+      "condition_adjustments": []
+    },
+    {
+      "name": "machine_nc_right",
+      "device": "machine_nc",
+      "status": "succeeded",
+      "target_pose": {
+        "x": 0.6,
+        "y": -0.2,
+        "yaw": 1.5707963
+      },
+      "actual_pose": {
+        "frame_id": "map",
+        "x": 0.5260711349104689,
+        "y": -0.16352087649861202,
+        "orientation": {
+          "x": 0.009590440241828667,
+          "y": -0.004294247325921823,
+          "z": 0.7655844557731604,
+          "w": 0.6432495814024178
+        }
+      },
+      "timestamp": "2026-12-16T12:52:13+08:00",
+      "photo": "images/machine_nc_right.png",
+      "exposure_gain": 1.0,
+      "measurements": {
+        "simulated": true,
+        "temperature_c": 50.94,
+        "vibration_mm_s": 1.388,
+        "pressure_mpa": 0.5
+      },
+      "effective_lux": 260.0,
+      "condition_adjustments": []
+    },
+    {
+      "name": "machine_nc_left",
+      "device": "machine_nc",
+      "status": "succeeded",
+      "target_pose": {
+        "x": -0.6,
+        "y": -0.29,
+        "yaw": 1.5707963
+      },
+      "actual_pose": {
+        "frame_id": "map",
+        "x": -0.563791150880771,
+        "y": -0.12948965362834447,
+        "orientation": {
+          "x": 0.01137358870398259,
+          "y": -0.0057057315220871265,
+          "z": 0.7665256776822398,
+          "w": 0.6420875886992162
+        }
+      },
+      "timestamp": "2026-12-16T12:52:22+08:00",
+      "photo": "images/machine_nc_left.png",
+      "exposure_gain": 1.5,
+      "measurements": {
+        "simulated": true,
+        "temperature_c": 30.24,
+        "vibration_mm_s": 1.249,
+        "pressure_mpa": 0.487
+      },
+      "effective_lux": 120.0,
+      "condition_adjustments": [
+        "模拟光照不足：80.0 lux"
+      ]
+    },
+    {
+      "name": "machine_nw_right",
+      "device": "machine_nw",
+      "status": "succeeded",
+      "target_pose": {
+        "x": -4.25,
+        "y": -0.38,
+        "yaw": 1.5707963
+      },
+      "actual_pose": {
+        "frame_id": "map",
+        "x": -4.269060005218125,
+        "y": -0.36392085519339806,
+        "orientation": {
+          "x": 0.011867418117102565,
+          "y": -0.0058221303201271245,
+          "z": 0.7687520948475227,
+          "w": 0.6394102625492609
+        }
+      },
+      "timestamp": "2026-12-16T12:53:40+08:00",
+      "photo": "images/machine_nw_right.png",
+      "exposure_gain": 1.0,
+      "measurements": {
+        "simulated": true,
+        "temperature_c": 47.99,
+        "vibration_mm_s": 1.834,
+        "pressure_mpa": 0.574
+      },
+      "effective_lux": 240.0,
+      "condition_adjustments": []
+    },
+    {
+      "name": "machine_nw_left",
+      "device": "machine_nw",
+      "status": "succeeded",
+      "target_pose": {
+        "x": -5.45,
+        "y": -0.28,
+        "yaw": 1.5707963
+      },
+      "actual_pose": {
+        "frame_id": "map",
+        "x": -5.460240849188744,
+        "y": -0.24372705781165352,
+        "orientation": {
+          "x": 0.009577242509673832,
+          "y": -0.004918280886331296,
+          "z": 0.7633117674774733,
+          "w": 0.6459405797513034
+        }
+      },
+      "timestamp": "2026-12-16T12:53:48+08:00",
+      "photo": "images/machine_nw_left.png",
+      "exposure_gain": 1.0,
+      "measurements": {
+        "simulated": true,
+        "temperature_c": 37.99,
+        "vibration_mm_s": 1.216,
+        "pressure_mpa": 0.509
+      },
+      "effective_lux": 220.0,
+      "condition_adjustments": []
+    },
+    {
+      "name": "machine_sw_left",
+      "device": "machine_sw",
+      "status": "succeeded",
+      "target_pose": {
+        "x": -5.9,
+        "y": 0.19,
+        "yaw": -1.5707963
+      },
+      "actual_pose": {
+        "frame_id": "map",
+        "x": -5.941574479721423,
+        "y": 0.12959591418429195,
+        "orientation": {
+          "x": -0.011698005317547302,
+          "y": -0.006063458699283444,
+          "z": -0.7677259467713974,
+          "w": 0.6406428504199156
+        }
+      },
+      "timestamp": "2026-12-16T12:53:54+08:00",
+      "photo": "images/machine_sw_left.png",
+      "exposure_gain": 1.0,
+      "measurements": {
+        "simulated": true,
+        "temperature_c": 31.01,
+        "vibration_mm_s": 1.139,
+        "pressure_mpa": 0.624
+      },
+      "effective_lux": 200.0,
+      "condition_adjustments": []
+    },
+    {
+      "name": "machine_sw_right",
+      "device": "machine_sw",
+      "status": "succeeded",
+      "target_pose": {
+        "x": -4.1,
+        "y": 0.32,
+        "yaw": -1.5707963
+      },
+      "actual_pose": {
+        "frame_id": "map",
+        "x": -4.094920204186654,
+        "y": 0.23231619505779988,
+        "orientation": {
+          "x": -0.006061161844370341,
+          "y": -0.011296247643023125,
+          "z": -0.6501070377060295,
+          "w": 0.7597344908791328
+        }
+      },
+      "timestamp": "2026-12-16T12:54:05+08:00",
+      "photo": "images/machine_sw_right.png",
+      "exposure_gain": 1.0,
+      "measurements": {
+        "simulated": true,
+        "temperature_c": 49.16,
+        "vibration_mm_s": 4.099,
+        "pressure_mpa": 0.61
+      },
+      "effective_lux": 220.0,
+      "condition_adjustments": []
+    },
+    {
+      "name": "machine_sc_left",
+      "device": "machine_sc",
+      "status": "succeeded",
+      "target_pose": {
+        "x": -0.45,
+        "y": 0.36,
+        "yaw": -1.5707963
+      },
+      "actual_pose": {
+        "frame_id": "map",
+        "x": -0.47655883750299805,
+        "y": 0.29261884938682053,
+        "orientation": {
+          "x": -0.005500300534630423,
+          "y": -0.010133290207849071,
+          "z": -0.6479366571329332,
+          "w": 0.7616069533998439
+        }
+      },
+      "timestamp": "2026-12-16T12:54:19+08:00",
+      "photo": "images/machine_sc_left.png",
+      "exposure_gain": 1.0,
+      "measurements": {
+        "simulated": true,
+        "temperature_c": 41.0,
+        "vibration_mm_s": 1.804,
+        "pressure_mpa": 0.531
+      },
+      "effective_lux": 240.0,
+      "condition_adjustments": []
+    },
+    {
+      "name": "machine_sc_right",
+      "device": "machine_sc",
+      "status": "succeeded",
+      "target_pose": {
+        "x": 0.75,
+        "y": 0.31,
+        "yaw": -1.5707963
+      },
+      "actual_pose": {
+        "frame_id": "map",
+        "x": 0.7498128717305226,
+        "y": 0.23275688161409325,
+        "orientation": {
+          "x": -0.005722370703846964,
+          "y": -0.011957121390553714,
+          "z": -0.6353460000972277,
+          "w": 0.7721138140727912
+        }
+      },
+      "timestamp": "2026-12-16T12:54:28+08:00",
+      "photo": "images/machine_sc_right.png",
+      "exposure_gain": 1.0,
+      "measurements": {
+        "simulated": true,
+        "temperature_c": 34.49,
+        "vibration_mm_s": 4.58,
+        "pressure_mpa": 0.608
+      },
+      "effective_lux": 260.0,
+      "condition_adjustments": []
+    },
+    {
+      "name": "machine_se_left",
+      "device": "machine_se",
+      "status": "succeeded",
+      "target_pose": {
+        "x": 4.1,
+        "y": 0.19,
+        "yaw": -1.5707963
+      },
+      "actual_pose": {
+        "frame_id": "map",
+        "x": 4.095141531725455,
+        "y": 0.09075555221258094,
+        "orientation": {
+          "x": -0.006566497045299371,
+          "y": -0.01138267325710964,
+          "z": -0.6412693720491546,
+          "w": 0.7672033031327218
+        }
+      },
+      "timestamp": "2026-12-16T12:54:40+08:00",
+      "photo": "images/machine_se_left.png",
+      "exposure_gain": 1.0,
+      "measurements": {
+        "simulated": true,
+        "temperature_c": 50.43,
+        "vibration_mm_s": 1.562,
+        "pressure_mpa": 0.611
+      },
+      "effective_lux": 280.0,
+      "condition_adjustments": []
+    },
+    {
+      "name": "machine_se_right",
+      "device": "machine_se",
+      "status": "succeeded",
+      "target_pose": {
+        "x": 5.75,
+        "y": 0.27,
+        "yaw": -1.5707963
+      },
+      "actual_pose": {
+        "frame_id": "map",
+        "x": 5.748685827083143,
+        "y": 0.11154990656430903,
+        "orientation": {
+          "x": -0.006251617421943388,
+          "y": -0.011569855869038831,
+          "z": -0.6506696028834069,
+          "w": 0.7592470767795744
+        }
+      },
+      "timestamp": "2026-12-16T12:54:50+08:00",
+      "photo": "images/machine_se_right.png",
+      "exposure_gain": 1.0,
+      "measurements": {
+        "simulated": true,
+        "temperature_c": 50.76,
+        "vibration_mm_s": 3.167,
+        "pressure_mpa": 0.505
+      },
+      "effective_lux": 300.0,
+      "condition_adjustments": []
+    }
+  ],
+  "charging": {
+    "status": "charged",
+    "battery_percent": 100.0,
+    "initial_percent": 35.0,
+    "simulated": true,
+    "finished_at": "2026-12-16T12:55:14+08:00"
+  },
+  "recharge": {
+    "reason": "low_battery",
+    "triggered_after": "machine_nc_left",
+    "triggered_at": "2026-12-16T12:52:22+08:00",
+    "battery_percent": 15.0,
+    "threshold_percent": 20.0,
+    "status": "charged",
+    "charging": {
+      "status": "charged",
+      "battery_percent": 100.0,
+      "initial_percent": 15.0,
+      "simulated": true,
+      "finished_at": "2026-12-16T12:52:58+08:00"
+    },
+    "next_waypoint": "machine_nw_right",
+    "remaining": [
+      "machine_nw_right",
+      "machine_nw_left",
+      "machine_sw_left",
+      "machine_sw_right",
+      "machine_sc_left",
+      "machine_sc_right",
+      "machine_se_left",
+      "machine_se_right"
+    ],
+    "progress_file": "progress.json"
+  }
+}

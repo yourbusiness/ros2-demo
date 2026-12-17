@@ -7,3 +7,4 @@ __pycache__/
 frames*.pdf
 # 参考书（13 MB 二进制）不进仓库
 /ROS2_Nav2_从入门到进阶.pdf
+bags/

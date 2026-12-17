@@ -1,0 +1,75 @@
+<?xml version="1.0"?>
+<!--
+  15 m × 10 m 横向厂房的布局坐标。形状在 factory_macros.xacro 里，这里只有坐标。
+
+  文件名沿用 factory_layout.xacro；入口仍是 factory_60x30.sdf.xacro。
+  坐标约定：内部净范围 x ∈ [-2, 13]（15 m），y ∈ [-2, 8]（10 m）；
+  出生点 (0, 0)，朝 +x。
+  布局是开放式大厅，没有内隔墙、没有封闭房间：
+    - 主通道：y ∈ [-1, 1]，沿 x 贯穿整个厂房；
+    - 北侧：办公桌椅和垃圾桶，沿北墙摆；
+    - 南侧：3 台生产设备，沿南墙摆；
+    - 中部：2 台生产设备，作为两个独立障碍岛；
+    - 所有障碍物之间、障碍物与墙之间都留出 ≥0.6 m 的通行空间，
+      机器人从出生点可以到达任意一块自由区域。
+  外墙按 南（西→东）、东（南→北）、北（东→西）、西（北→南）的顺序写，
+  所以门洞的 side 都是默认的 1（室内在行进方向左侧）。
+  被入口 factory_60x30.sdf.xacro include。
+-->
+<sdf version="1.6" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ==================== 外墙与外门 ==================== -->
+  <!-- 南墙，中心线 y = -2.1：人行门 + 卷帘门 -->
+  <xacro:wall_segment name="wall_s_1" x1="-2.2" y1="-2.1" x2="1.0" y2="-2.1"/>
+  <xacro:door_in_wall name="door_s_personnel_leaf" x1="1.0" y1="-2.1" x2="2.0" y2="-2.1"
+                      door_height="2.2" thickness="0.2" wall_height="3.0" recess="0.1" leaf_thick="0.1"/>
+  <xacro:wall_segment name="wall_s_2" x1="2.0" y1="-2.1" x2="7.0" y2="-2.1"/>
+  <xacro:door_in_wall name="door_s_roller_leaf" x1="7.0" y1="-2.1" x2="8.5" y2="-2.1"
+                      door_height="2.2" thickness="0.2" wall_height="3.0" recess="0.15" leaf_thick="0.05"
+                      rail="0.12" color="${C_ROLLER}"/>
+  <xacro:wall_segment name="wall_s_3" x1="8.5" y1="-2.1" x2="13.2" y2="-2.1"/>
+  <!-- 东墙 -->
+  <xacro:wall_segment name="wall_e" x1="13.1" y1="-2.2" x2="13.1" y2="8.2"/>
+  <!-- 北墙，中心线 y = 8.1：安全出口门 -->
+  <xacro:wall_segment name="wall_n_1" x1="13.2" y1="8.1" x2="12.0" y2="8.1"/>
+  <xacro:door_in_wall name="door_n_exit_leaf" x1="12.0" y1="8.1" x2="11.0" y2="8.1"
+                      door_height="2.2" thickness="0.2" wall_height="3.0" recess="0.1" leaf_thick="0.1"/>
+  <xacro:wall_segment name="wall_n_2" x1="11.0" y1="8.1" x2="-2.2" y2="8.1"/>
+  <!-- 西墙 -->
+  <xacro:wall_segment name="wall_w" x1="-2.1" y1="8.2" x2="-2.1" y2="-2.2"/>
+
+  <!-- ==================== 北侧办公区（沿北墙） ==================== -->
+  <!-- 三张办公桌 + 三把椅子，全部靠北墙；不设隔墙，避免围出封闭区域 -->
+  <xacro:desk name="desk_office_1" x="5.0" y="6.5"/>
+  <xacro:desk name="desk_office_2" x="7.5" y="6.5"/>
+  <xacro:desk name="desk_office_3" x="10.0" y="6.5"/>
+  <xacro:chair name="chair_office_1" x="5.0" y="5.9" yaw="3.1416"/>
+  <xacro:chair name="chair_office_2" x="7.5" y="5.9" yaw="3.1416"/>
+  <xacro:chair name="chair_office_3" x="10.0" y="5.9" yaw="3.1416"/>
+  <xacro:trash_bin name="bin_office_1" x="3.5" y="6.5"/>
+  <xacro:trash_bin name="bin_office_2" x="11.5" y="6.5" color="0.20 0.40 0.75"/>
+
+  <!-- ==================== 南侧生产区（沿南墙） ==================== -->
+  <xacro:machine name="machine_south_1" x="2.5" y="-1.4" sx="1.5" sy="0.8" sz="1.6"/>
+  <xacro:machine name="machine_south_2" x="6.0" y="-1.4" sx="1.5" sy="0.8" sz="1.6"/>
+  <xacro:machine name="machine_south_3" x="9.5" y="-1.4" sx="1.5" sy="0.8" sz="1.6"/>
+  <xacro:trash_bin name="bin_south" x="0.5" y="-1.3"/>
+
+  <!-- ==================== 中部设备岛（两个独立障碍） ==================== -->
+  <!-- 两个岛之间、岛与主通道之间都留出 ≥1.5 m，机器人可以绕行 -->
+  <xacro:machine name="machine_inner_1" x="4.0" y="3.0" sx="1.5" sy="1.0" sz="1.6" color="${C_STEEL}"/>
+  <xacro:machine name="machine_inner_2" x="8.0" y="3.0" sx="1.5" sy="1.0" sz="1.6" color="${C_STEEL}"/>
+  <xacro:trash_bin name="bin_east" x="12.5" y="3.0" color="0.45 0.45 0.48"/>
+
+  <!-- ==================== 地面标线与分区色（只有 visual） ==================== -->
+  <model name="floor_markings">
+    <static>true</static>
+    <link name="link">
+      <xacro:floor_patch name="floor_main_aisle" x="5.5" y="0.0" sx="15.0" sy="2.0" z="0.002" color="${C_FLOOR_AISLE}"/>
+      <xacro:floor_patch name="floor_office" x="7.5" y="6.5" sx="8.0" sy="2.0" z="0.002" color="${C_FLOOR_OFFICE}"/>
+      <xacro:floor_patch name="line_main_s" x="5.5" y="-0.95" sx="15.0" sy="0.08" z="0.004" color="${C_LINE}"/>
+      <xacro:floor_patch name="line_main_n" x="5.5" y="0.95" sx="15.0" sy="0.08" z="0.004" color="${C_LINE}"/>
+    </link>
+  </model>
+
+</sdf>

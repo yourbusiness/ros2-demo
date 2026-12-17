@@ -1,0 +1,62 @@
+# 15×10 横向厂房 · 自动建图路线②：中部设备岛和内圈补盲
+#
+# 文件名沿用 route_factory_60x30_racks.yaml，实际对应 15 m × 10 m 厂房。
+# 用法同路线①：
+#   python3 tools/drive_factory_loop.py --route src/ros2_demo_mapping/config/route_factory_60x30_racks.yaml
+#
+# 路线：主通道向东到 x=5.6 → 向北到 y=5 → 向东到 x=10 → 向南回主通道 →
+#       沿主通道向西回到出生点。
+# 全程约 30 m，0.25 m/s 约 2.2 分钟。
+# 这条路线是可选的第二步自动补盲；跑完后仍建议手动遥控补办公区和设备背面。
+
+linear_speed: 0.25
+angular_speed: 0.8
+heading_tolerance: 0.08
+segment_timeout: 300.0
+odom_timeout: 15.0
+
+segments:
+  # 1. 沿主通道向东到中部设备岛西侧
+  - type: drive_x
+    target: 5.6
+    heading: 0.0
+
+  # 2. 左转朝 +y
+  - type: turn
+    target: 1.5708
+
+  # 3. 向北穿过两个设备岛之间
+  - type: drive_y
+    target: 5.0
+    heading: 1.5708
+
+  # 4. 右转朝 +x
+  - type: turn
+    target: 0.0
+
+  # 5. 沿北通道向东
+  - type: drive_x
+    target: 10.0
+    heading: 0.0
+
+  # 6. 右转朝 -y
+  - type: turn
+    target: -1.5708
+
+  # 7. 向南回到主通道
+  - type: drive_y
+    target: 0.0
+    heading: -1.5708
+
+  # 8. 右转朝 -x
+  - type: turn
+    target: 3.1416
+
+  # 9. 沿主通道向西回到出生点
+  - type: drive_x
+    target: 0.0
+    heading: 3.1416
+
+  # 10. 掉头朝 +x
+  - type: turn
+    target: 0.0

@@ -1,0 +1,13 @@
+# ROSDog 实机巡检配置模板（实机建图并重新测绘巡检点后，复制成 patrol_rosdog.yaml 再填）。
+# 机器人 frame/话题不用在这里重复：robot_profile 指向 robot.yaml，load_patrol_config 会自动合并；
+# 只有需要覆盖时才写 robot: 小节。charging.mode 默认取 profile 的 charging_mode（manual）。
+frame_id: map
+robot_profile: src/ros2_demo_rosdog_bringup/config/robot.yaml
+output_dir: patrol_results
+charging:
+  mode: manual
+waypoints:
+  # 示例结构，按实机正式地图重新测绘后填入可到达空闲格：
+  # - {name: machine_01_p1, device: machine_01, x: 0.0, y: 0.0, yaw: 0.0, simulated_light_lux: 300.0}
+charging_point:
+  {name: charger, x: 0.0, y: 0.0, yaw: 0.0, simulated_light_lux: 300.0}

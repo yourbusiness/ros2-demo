@@ -1,0 +1,474 @@
+<?xml version="1.0"?>
+<!--
+  20 m × 15 m 对称厂房的几何宏与配色。只定义形状；坐标在 factory_20x15_layout.xacro 和
+  factory_20x15_details.xacro。
+
+  约定：
+    - 每个宏生成一个 static 的 <model>。collision 给物理和雷达用（雷达是 gpu_lidar，看到的是 visual，
+      所以每个障碍物至少有一个 visual 和它的 collision 一样大）。
+    - 模型 pose 只写 (x, y, 0, 0, 0, yaw)，部件偏移写在各自 collision / visual 的 pose 里。
+    - 颜色 color 是 "r g b" 三个 0–1 的数。
+    - Go2 的雷达离地 0.44 m：所有障碍物的 collision 和 visual 都要穿过这个高度，否则地图上看不到。
+
+  配色（同一类东西只用一种主色，互相之间明显区分）：
+    外墙        浅灰 + 深灰踢脚线 + 黄色腰线
+    大门        深工业蓝卷帘 + 暗炭导轨
+    大型设备    青绿色机身 + 深青电柜 + 三色灯塔
+    办公桌      浅橡木桌面 + 银灰侧板 + 蓝灰挡板
+    办公椅      酒红色
+    货架        宝蓝立柱 + 亮橙横梁 + 木色托盘 + 蓝黄周转箱
+    垃圾桶      森林绿（办公区）/ 回收蓝（靠墙）
+    拖把桶      明黄色
+    摆放区      紫色工具柜 + 棕色料箱 + 蓝色周转箱 + 橙色锥桶，地面黄框
+    消防柜      白色背板 + 灭火红
+    工具车      橘红色
+-->
+<sdf version="1.6" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ==================== 调色板 ==================== -->
+  <xacro:property name="C_WALL" value="0.82 0.82 0.80"/>
+  <xacro:property name="C_BASEBOARD" value="0.32 0.34 0.38"/>
+  <xacro:property name="C_GATE" value="0.14 0.36 0.62"/>
+  <xacro:property name="C_GATE_RIB" value="0.10 0.26 0.48"/>
+  <xacro:property name="C_RAIL" value="0.22 0.24 0.28"/>
+  <xacro:property name="C_HAZARD_Y" value="0.96 0.78 0.06"/>
+  <xacro:property name="C_DARK" value="0.14 0.15 0.18"/>
+  <xacro:property name="C_STEEL" value="0.58 0.61 0.66"/>
+  <xacro:property name="C_MACHINE" value="0.12 0.52 0.58"/>
+  <xacro:property name="C_MACHINE_ACCENT" value="0.08 0.36 0.42"/>
+  <xacro:property name="C_SCREEN" value="0.30 0.72 0.94"/>
+  <xacro:property name="C_BEACON_R" value="0.90 0.16 0.16"/>
+  <xacro:property name="C_BEACON_Y" value="0.96 0.82 0.12"/>
+  <xacro:property name="C_BEACON_G" value="0.16 0.78 0.28"/>
+  <xacro:property name="C_DESK_OAK" value="0.84 0.68 0.44"/>
+  <xacro:property name="C_DESK_DIV" value="0.34 0.52 0.70"/>
+  <xacro:property name="C_CHAIR_WINE" value="0.68 0.16 0.22"/>
+  <xacro:property name="C_RACK_BLUE" value="0.12 0.28 0.72"/>
+  <xacro:property name="C_RACK_ORANGE" value="0.95 0.46 0.08"/>
+  <xacro:property name="C_WOOD" value="0.72 0.54 0.28"/>
+  <xacro:property name="C_CARTON" value="0.80 0.62 0.38"/>
+  <xacro:property name="C_CRATE_BLUE" value="0.18 0.50 0.84"/>
+  <xacro:property name="C_CRATE_YEL" value="0.92 0.76 0.18"/>
+  <xacro:property name="C_BIN_GREEN" value="0.16 0.58 0.28"/>
+  <xacro:property name="C_BIN_BLUE" value="0.18 0.46 0.82"/>
+  <xacro:property name="C_MOP_YEL" value="0.96 0.82 0.10"/>
+  <xacro:property name="C_MOP_POLE" value="0.88 0.78 0.58"/>
+  <xacro:property name="C_WHITE" value="0.94 0.94 0.92"/>
+  <xacro:property name="C_STAGING_PURP" value="0.52 0.22 0.68"/>
+  <xacro:property name="C_CONE_ORANGE" value="0.96 0.38 0.06"/>
+  <xacro:property name="C_FIRE_RED" value="0.88 0.12 0.12"/>
+  <xacro:property name="C_CART_CORAL" value="0.86 0.30 0.12"/>
+  <xacro:property name="C_FLOOR_MAIN" value="0.46 0.48 0.52"/>
+  <xacro:property name="C_FLOOR_MACH" value="0.62 0.72 0.72"/>
+  <xacro:property name="C_FLOOR_OFFICE" value="0.78 0.80 0.84"/>
+  <xacro:property name="C_FLOOR_RACK" value="0.70 0.68 0.62"/>
+
+  <!-- ==================== 基础图元 ==================== -->
+  <!-- 带碰撞体的盒子；z 是盒子中心高度 -->
+  <xacro:macro name="box_col" params="name x y z sx sy sz">
+    <collision name="${name}">
+      <pose>${x} ${y} ${z} 0 0 0</pose>
+      <geometry>
+        <box>
+          <size>${sx} ${sy} ${sz}</size>
+        </box>
+      </geometry>
+    </collision>
+  </xacro:macro>
+
+  <!-- 只有外观的盒子；外观名自动加 _vis 后缀（gz 要求同一 link 里碰撞体和外观不重名） -->
+  <xacro:macro name="box_vis" params="name x y z sx sy sz color">
+    <visual name="${name}_vis">
+      <pose>${x} ${y} ${z} 0 0 0</pose>
+      <geometry>
+        <box>
+          <size>${sx} ${sy} ${sz}</size>
+        </box>
+      </geometry>
+      <material>
+        <ambient>${color} 1</ambient>
+        <diffuse>${color} 1</diffuse>
+        <specular>0.12 0.12 0.12 1</specular>
+      </material>
+    </visual>
+  </xacro:macro>
+
+  <!-- 带碰撞体的圆柱（竖直放置）；z 是中心高度 -->
+  <xacro:macro name="cyl_col" params="name x y z radius length">
+    <collision name="${name}">
+      <pose>${x} ${y} ${z} 0 0 0</pose>
+      <geometry>
+        <cylinder>
+          <radius>${radius}</radius>
+          <length>${length}</length>
+        </cylinder>
+      </geometry>
+    </collision>
+  </xacro:macro>
+
+  <!-- 只有外观的竖直圆柱 -->
+  <xacro:macro name="cyl_vis" params="name x y z radius length color">
+    <visual name="${name}_vis">
+      <pose>${x} ${y} ${z} 0 0 0</pose>
+      <geometry>
+        <cylinder>
+          <radius>${radius}</radius>
+          <length>${length}</length>
+        </cylinder>
+      </geometry>
+      <material>
+        <ambient>${color} 1</ambient>
+        <diffuse>${color} 1</diffuse>
+        <specular>0.12 0.12 0.12 1</specular>
+      </material>
+    </visual>
+  </xacro:macro>
+
+  <!-- 地面色块（分区色、标线）：贴地几毫米，没有碰撞体，雷达看不到；z 是色块中心高度 -->
+  <xacro:macro name="floor_patch" params="name x y sx sy color z:=0.002">
+    <visual name="${name}">
+      <pose>${x} ${y} ${z} 0 0 0</pose>
+      <geometry>
+        <box>
+          <size>${sx} ${sy} 0.003</size>
+        </box>
+      </geometry>
+      <material>
+        <ambient>${color} 1</ambient>
+        <diffuse>${color} 1</diffuse>
+        <specular>0 0 0 1</specular>
+      </material>
+    </visual>
+  </xacro:macro>
+
+  <!-- ==================== 外墙与大门 ==================== -->
+  <!-- 墙段：(x1, y1) → (x2, y2) 是墙中心线的两端；默认厚 0.2 m、高 3 m -->
+  <xacro:macro name="wall_segment" params="name x1 y1 x2 y2 thickness:=0.20 height:=3.0">
+    <xacro:property name="length" value="${sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2)}"/>
+    <model name="${name}">
+      <static>true</static>
+      <pose>${(x1 + x2) / 2.0} ${(y1 + y2) / 2.0} 0 0 0 ${atan2(y2 - y1, x2 - x1)}</pose>
+      <link name="link">
+        <xacro:box_col name="body" x="0" y="0" z="${height / 2.0}"
+                       sx="${length}" sy="${thickness}" sz="${height}"/>
+        <xacro:box_vis name="body" x="0" y="0" z="${height / 2.0}"
+                       sx="${length}" sy="${thickness}" sz="${height}" color="${C_WALL}"/>
+        <xacro:box_vis name="baseboard" x="0" y="0" z="0.12"
+                       sx="${length}" sy="${thickness + 0.01}" sz="0.24" color="${C_BASEBOARD}"/>
+        <xacro:box_vis name="stripe" x="0" y="0" z="1.15"
+                       sx="${length}" sy="${thickness + 0.008}" sz="0.06" color="${C_HAZARD_Y}"/>
+      </link>
+    </model>
+  </xacro:macro>
+
+  <!--
+    厂房大门：宽 3 m 的关闭卷帘门。(x1, y1) → (x2, y2) 是洞口两端（沿墙中心线）；
+    side = 1 表示室内在 (x1,y1)→(x2,y2) 方向的左侧。
+    雷达在门洞处看到的是：比两侧墙面凹进去 0.14 m 的门板 + 两边向室内凸出 0.10 m 的导轨。
+  -->
+  <xacro:macro name="factory_gate" params="name x1 y1 x2 y2 side:=1 door_height:=2.55 thickness:=0.20 wall_height:=3.0 recess:=0.14 leaf_thick:=0.06">
+    <xacro:property name="width" value="${sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2)}"/>
+    <xacro:property name="leaf_y" value="${side * (thickness / 2.0 - recess - leaf_thick / 2.0)}"/>
+    <xacro:property name="rail_x" value="${width / 2.0 + 0.07}"/>
+    <xacro:property name="rail_y" value="${side * (thickness / 2.0 + 0.05)}"/>
+    <model name="${name}">
+      <static>true</static>
+      <pose>${(x1 + x2) / 2.0} ${(y1 + y2) / 2.0} 0 0 0 ${atan2(y2 - y1, x2 - x1)}</pose>
+      <link name="link">
+        <!-- 过梁：门洞上方到墙顶，雷达看不到 -->
+        <xacro:box_col name="lintel" x="0" y="0" z="${door_height + (wall_height - door_height) / 2.0}"
+                       sx="${width}" sy="${thickness}" sz="${wall_height - door_height}"/>
+        <xacro:box_vis name="lintel" x="0" y="0" z="${door_height + (wall_height - door_height) / 2.0}"
+                       sx="${width}" sy="${thickness}" sz="${wall_height - door_height}" color="${C_WALL}"/>
+        <xacro:box_vis name="header_bar" x="0" y="${side * (thickness / 2.0 + 0.03)}" z="${door_height + 0.10}"
+                       sx="${width + 0.30}" sy="0.06" sz="0.16" color="${C_HAZARD_Y}"/>
+
+        <!-- 关闭的卷帘门板：室内一侧比墙面凹进去 recess -->
+        <xacro:box_col name="leaf" x="0" y="${leaf_y}" z="${door_height / 2.0}"
+                       sx="${width}" sy="${leaf_thick}" sz="${door_height}"/>
+        <xacro:box_vis name="leaf" x="0" y="${leaf_y}" z="${door_height / 2.0}"
+                       sx="${width - 0.08}" sy="${leaf_thick}" sz="${door_height}" color="${C_GATE}"/>
+        <!-- 卷帘横肋（在 0.55 / 1.15 / 1.75 m 三个高度，都避开雷达的 0.44 m）和中缝 -->
+        <xacro:box_vis name="rib_1" x="0" y="${leaf_y + side * 0.035}" z="0.55"
+                       sx="${width - 0.14}" sy="0.02" sz="0.05" color="${C_GATE_RIB}"/>
+        <xacro:box_vis name="rib_2" x="0" y="${leaf_y + side * 0.035}" z="1.15"
+                       sx="${width - 0.14}" sy="0.02" sz="0.05" color="${C_GATE_RIB}"/>
+        <xacro:box_vis name="rib_3" x="0" y="${leaf_y + side * 0.035}" z="1.75"
+                       sx="${width - 0.14}" sy="0.02" sz="0.05" color="${C_GATE_RIB}"/>
+        <xacro:box_vis name="center_seam" x="0" y="${leaf_y + side * 0.036}" z="${door_height / 2.0}"
+                       sx="0.04" sy="0.02" sz="${door_height}" color="${C_DARK}"/>
+
+        <!-- 两侧导轨：贴在洞口两边的墙面上，向室内凸出 0.10 m -->
+        <xacro:box_col name="rail_a" x="${-rail_x}" y="${rail_y}" z="${door_height / 2.0}"
+                       sx="0.14" sy="0.10" sz="${door_height}"/>
+        <xacro:box_vis name="rail_a" x="${-rail_x}" y="${rail_y}" z="${door_height / 2.0}"
+                       sx="0.14" sy="0.10" sz="${door_height}" color="${C_RAIL}"/>
+        <xacro:box_col name="rail_b" x="${rail_x}" y="${rail_y}" z="${door_height / 2.0}"
+                       sx="0.14" sy="0.10" sz="${door_height}"/>
+        <xacro:box_vis name="rail_b" x="${rail_x}" y="${rail_y}" z="${door_height / 2.0}"
+                       sx="0.14" sy="0.10" sz="${door_height}" color="${C_RAIL}"/>
+        <!-- 导轨顶上的红色警示灯 -->
+        <xacro:cyl_vis name="beacon_a" x="${-rail_x}" y="${rail_y}" z="${door_height + 0.12}"
+                       radius="0.05" length="0.14" color="${C_BEACON_R}"/>
+        <xacro:cyl_vis name="beacon_b" x="${rail_x}" y="${rail_y}" z="${door_height + 0.12}"
+                       radius="0.05" length="0.14" color="${C_BEACON_R}"/>
+      </link>
+    </model>
+  </xacro:macro>
+
+  <!-- ==================== 长条形三层托盘货架 ==================== -->
+  <!-- 一个货位：托盘 + 货物；x 是货位中心 -->
+  <xacro:macro name="rack_cargo_slot" params="prefix x depth z_base box_h color">
+    <xacro:box_vis name="${prefix}_pallet" x="${x}" y="0" z="${z_base + 0.06}"
+                   sx="0.92" sy="${depth - 0.08}" sz="0.12" color="${C_WOOD}"/>
+    <xacro:box_vis name="${prefix}_goods" x="${x}" y="0" z="${z_base + 0.12 + box_h / 2.0}"
+                   sx="0.84" sy="${depth - 0.16}" sz="${box_h}" color="${color}"/>
+  </xacro:macro>
+
+  <!--
+    托盘货架：长边沿模型局部 x 轴（yaw = 1.5708 时沿世界 y）。三个货位，三层。
+    碰撞体是底层一个整体盒子（3.2 m × 0.8 m × 0.9 m），地图上是一条细长矩形。
+  -->
+  <xacro:macro name="long_pallet_rack" params="name x y length:=3.20 depth:=0.80 height:=2.60 yaw:=1.5707963">
+    <xacro:property name="n" value="${3}"/>
+    <xacro:property name="pitch" value="${length / n}"/>
+    <model name="${name}">
+      <static>true</static>
+      <pose>${x} ${y} 0 0 0 ${yaw}</pose>
+      <link name="link">
+        <!-- 底层货物：整体碰撞盒 -->
+        <xacro:box_col name="base_goods" x="0" y="0" z="0.45"
+                       sx="${length}" sy="${depth}" sz="0.90"/>
+        <!-- 六根宝蓝色立柱：两端各两根 + 中间两根 -->
+        <xacro:box_vis name="post_a" x="${-(length / 2.0 - 0.04)}" y="${-(depth / 2.0 - 0.04)}" z="${height / 2.0}" sx="0.08" sy="0.08" sz="${height}" color="${C_RACK_BLUE}"/>
+        <xacro:box_vis name="post_b" x="${-(length / 2.0 - 0.04)}" y="${depth / 2.0 - 0.04}"  z="${height / 2.0}" sx="0.08" sy="0.08" sz="${height}" color="${C_RACK_BLUE}"/>
+        <xacro:box_vis name="post_c" x="0"                            y="${-(depth / 2.0 - 0.04)}" z="${height / 2.0}" sx="0.08" sy="0.08" sz="${height}" color="${C_RACK_BLUE}"/>
+        <xacro:box_vis name="post_d" x="0"                            y="${depth / 2.0 - 0.04}"  z="${height / 2.0}" sx="0.08" sy="0.08" sz="${height}" color="${C_RACK_BLUE}"/>
+        <xacro:box_vis name="post_e" x="${length / 2.0 - 0.04}"      y="${-(depth / 2.0 - 0.04)}" z="${height / 2.0}" sx="0.08" sy="0.08" sz="${height}" color="${C_RACK_BLUE}"/>
+        <xacro:box_vis name="post_f" x="${length / 2.0 - 0.04}"      y="${depth / 2.0 - 0.04}"  z="${height / 2.0}" sx="0.08" sy="0.08" sz="${height}" color="${C_RACK_BLUE}"/>
+        <!-- 亮橙色横梁：第二、三层各两根 -->
+        <xacro:box_vis name="beam2_a" x="0" y="${-(depth / 2.0 - 0.04)}" z="1.05" sx="${length - 0.08}" sy="0.08" sz="0.10" color="${C_RACK_ORANGE}"/>
+        <xacro:box_vis name="beam2_b" x="0" y="${depth / 2.0 - 0.04}"  z="1.05" sx="${length - 0.08}" sy="0.08" sz="0.10" color="${C_RACK_ORANGE}"/>
+        <xacro:box_vis name="beam3_a" x="0" y="${-(depth / 2.0 - 0.04)}" z="1.90" sx="${length - 0.08}" sy="0.08" sz="0.10" color="${C_RACK_ORANGE}"/>
+        <xacro:box_vis name="beam3_b" x="0" y="${depth / 2.0 - 0.04}"  z="1.90" sx="${length - 0.08}" sy="0.08" sz="0.10" color="${C_RACK_ORANGE}"/>
+        <!-- 三层货物：底层纸箱，中层蓝黄周转箱，顶层中间空一个货位。
+             两端的货位等高同色，整排货架左右对称，朝哪个方向摆都和厂房的镜像对称一致 -->
+        <xacro:rack_cargo_slot prefix="l1_a" x="${-pitch}" depth="${depth}" z_base="0.02" box_h="0.60" color="${C_CARTON}"/>
+        <xacro:rack_cargo_slot prefix="l1_b" x="0"         depth="${depth}" z_base="0.02" box_h="0.68" color="${C_CARTON}"/>
+        <xacro:rack_cargo_slot prefix="l1_c" x="${pitch}"  depth="${depth}" z_base="0.02" box_h="0.60" color="${C_CARTON}"/>
+        <xacro:rack_cargo_slot prefix="l2_a" x="${-pitch}" depth="${depth}" z_base="1.10" box_h="0.52" color="${C_CRATE_BLUE}"/>
+        <xacro:rack_cargo_slot prefix="l2_b" x="0"         depth="${depth}" z_base="1.10" box_h="0.58" color="${C_CRATE_YEL}"/>
+        <xacro:rack_cargo_slot prefix="l2_c" x="${pitch}"  depth="${depth}" z_base="1.10" box_h="0.52" color="${C_CRATE_BLUE}"/>
+        <xacro:rack_cargo_slot prefix="l3_a" x="${-pitch}" depth="${depth}" z_base="1.95" box_h="0.46" color="${C_CRATE_YEL}"/>
+        <xacro:rack_cargo_slot prefix="l3_c" x="${pitch}"  depth="${depth}" z_base="1.95" box_h="0.46" color="${C_CRATE_YEL}"/>
+      </link>
+    </model>
+  </xacro:macro>
+
+  <!-- ==================== 大型生产设备（加工中心） ==================== -->
+  <!--
+    整机左右对称：中间青绿色主机身，两端各一个深青色电柜；正面朝模型局部 -y，
+    有观察窗拉门和两块 HMI 触控屏；顶部有冷却箱、排风管和三色状态灯塔。
+    外观和碰撞盒一样大（碰撞盒占满 sx × sy），雷达扫到的是完整的矩形。
+  -->
+  <xacro:macro name="production_machine" params="name x y sx:=2.20 sy:=1.30 sz:=1.85 yaw:=0">
+    <xacro:property name="front" value="${-(sy / 2.0)}"/>
+    <xacro:property name="housing_w" value="1.65"/>
+    <xacro:property name="cabinet_w" value="${(sx - housing_w) / 2.0}"/>
+    <xacro:property name="cabinet_x" value="${sx / 2.0 - cabinet_w / 2.0}"/>
+    <model name="${name}">
+      <static>true</static>
+      <pose>${x} ${y} 0 0 0 ${yaw}</pose>
+      <link name="link">
+        <!-- 整机一个碰撞盒 -->
+        <xacro:box_col name="body" x="0" y="0" z="${sz / 2.0}"
+                       sx="${sx}" sy="${sy}" sz="${sz}"/>
+        <!-- 底座 -->
+        <xacro:box_vis name="plinth" x="0" y="0" z="0.10" sx="${sx}" sy="${sy}" sz="0.20" color="${C_DARK}"/>
+        <!-- 主机身 -->
+        <xacro:box_vis name="housing" x="0" y="0" z="${(sz + 0.20) / 2.0}"
+                       sx="${housing_w}" sy="${sy}" sz="${sz - 0.20}" color="${C_MACHINE}"/>
+        <!-- 两端的电柜 -->
+        <xacro:box_vis name="cabinet_l" x="${-cabinet_x}" y="0" z="${(sz + 0.20) / 2.0}"
+                       sx="${cabinet_w}" sy="${sy}" sz="${sz - 0.20}" color="${C_MACHINE_ACCENT}"/>
+        <xacro:box_vis name="cabinet_r" x="${cabinet_x}" y="0" z="${(sz + 0.20) / 2.0}"
+                       sx="${cabinet_w}" sy="${sy}" sz="${sz - 0.20}" color="${C_MACHINE_ACCENT}"/>
+        <!-- 正面：拉门框、观察窗 -->
+        <xacro:box_vis name="door_frame" x="0" y="${front - 0.01}" z="1.10" sx="1.10" sy="0.04" sz="1.00" color="${C_STEEL}"/>
+        <xacro:box_vis name="window"    x="0" y="${front - 0.025}" z="1.18" sx="0.90" sy="0.02" sz="0.55" color="${C_DARK}"/>
+        <!-- 正面：拉门两侧各一块 HMI 触控屏，下面是急停钮 -->
+        <xacro:box_vis name="hmi_l"      x="-0.60" y="${front - 0.01}"  z="1.30" sx="0.32" sy="0.04" sz="0.42" color="${C_DARK}"/>
+        <xacro:box_vis name="screen_l"   x="-0.60" y="${front - 0.033}" z="1.33" sx="0.24" sy="0.01" sz="0.24" color="${C_SCREEN}"/>
+        <xacro:box_vis name="estop_l"    x="-0.60" y="${front - 0.015}" z="1.14" sx="0.07" sy="0.03" sz="0.07" color="${C_BEACON_R}"/>
+        <xacro:box_vis name="hmi_r"      x="0.60" y="${front - 0.01}"  z="1.30" sx="0.32" sy="0.04" sz="0.42" color="${C_DARK}"/>
+        <xacro:box_vis name="screen_r"   x="0.60" y="${front - 0.033}" z="1.33" sx="0.24" sy="0.01" sz="0.24" color="${C_SCREEN}"/>
+        <xacro:box_vis name="estop_r"    x="0.60" y="${front - 0.015}" z="1.14" sx="0.07" sy="0.03" sz="0.07" color="${C_BEACON_R}"/>
+        <!-- 顶部：冷却箱、两根排风管（在雷达高度以上，只是外观） -->
+        <xacro:box_vis name="cooler" x="0" y="0.08" z="${sz + 0.06}" sx="1.15" sy="0.72" sz="0.26" color="${C_STEEL}"/>
+        <xacro:cyl_vis name="exhaust_l" x="-0.45" y="0.25" z="${sz + 0.16}" radius="0.12" length="0.42" color="${C_DARK}"/>
+        <xacro:cyl_vis name="exhaust_r" x="0.45"  y="0.25" z="${sz + 0.16}" radius="0.12" length="0.42" color="${C_DARK}"/>
+        <!-- 顶部三色状态灯塔：绿、黄、红自下而上 -->
+        <xacro:cyl_vis name="tower_pole" x="0" y="-0.38" z="${sz + 0.05}" radius="0.025" length="0.32" color="${C_STEEL}"/>
+        <xacro:cyl_vis name="tower_g" x="0" y="-0.38" z="${sz + 0.24}" radius="0.045" length="0.07" color="${C_BEACON_G}"/>
+        <xacro:cyl_vis name="tower_y" x="0" y="-0.38" z="${sz + 0.31}" radius="0.045" length="0.07" color="${C_BEACON_Y}"/>
+        <xacro:cyl_vis name="tower_r" x="0" y="-0.38" z="${sz + 0.38}" radius="0.045" length="0.07" color="${C_BEACON_R}"/>
+      </link>
+    </model>
+  </xacro:macro>
+
+  <!-- ==================== 并列双人办公桌 ==================== -->
+  <!-- 坐的一侧朝模型局部 -y：桌下开放放腿，两侧和背面有板；两个工位各一套显示器、键盘、主机 -->
+  <xacro:macro name="double_desk" params="name x y yaw:=0">
+    <model name="${name}">
+      <static>true</static>
+      <pose>${x} ${y} 0 0 0 ${yaw}</pose>
+      <link name="link">
+        <!-- 整张桌一个碰撞盒：机器人不能钻到桌下 -->
+        <xacro:box_col name="body" x="0" y="0" z="0.375" sx="2.40" sy="0.70" sz="0.75"/>
+        <!-- 浅橡木桌面 -->
+        <xacro:box_vis name="top" x="0" y="0" z="0.735" sx="2.40" sy="0.70" sz="0.04" color="${C_DESK_OAK}"/>
+        <!-- 银灰侧板：左右两块 + 中间一块，外侧面和碰撞盒齐平 -->
+        <xacro:box_vis name="side_l" x="-1.175" y="0" z="0.3575" sx="0.05" sy="0.70" sz="0.715" color="${C_STEEL}"/>
+        <xacro:box_vis name="side_m" x="0.0"    y="0" z="0.3575" sx="0.05" sy="0.64" sz="0.715" color="${C_STEEL}"/>
+        <xacro:box_vis name="side_r" x="1.175"  y="0" z="0.3575" sx="0.05" sy="0.70" sz="0.715" color="${C_STEEL}"/>
+        <!-- 背面挡板：蓝灰色，外侧面和碰撞盒齐平 -->
+        <xacro:box_vis name="modesty" x="0" y="0.335" z="0.45" sx="2.30" sy="0.03" sz="0.53" color="${C_DESK_DIV}"/>
+        <!-- 左工位 -->
+        <xacro:box_vis name="mon_l"   x="-0.60" y="0.18"   z="1.00"  sx="0.52" sy="0.04" sz="0.32" color="${C_DARK}"/>
+        <xacro:box_vis name="scr_l"   x="-0.60" y="0.157"  z="1.00"  sx="0.46" sy="0.01" sz="0.26" color="${C_SCREEN}"/>
+        <xacro:box_vis name="stand_l" x="-0.60" y="0.18"   z="0.80"  sx="0.06" sy="0.08" sz="0.12" color="${C_DARK}"/>
+        <xacro:box_vis name="kbd_l"   x="-0.60" y="-0.08"  z="0.765" sx="0.38" sy="0.14" sz="0.02" color="${C_DARK}"/>
+        <xacro:box_vis name="pc_l"    x="-0.96" y="0.06"   z="0.24"  sx="0.22" sy="0.44" sz="0.46" color="${C_DARK}"/>
+        <!-- 右工位 -->
+        <xacro:box_vis name="mon_r"   x="0.60" y="0.18"   z="1.00"  sx="0.52" sy="0.04" sz="0.32" color="${C_DARK}"/>
+        <xacro:box_vis name="scr_r"   x="0.60" y="0.157"  z="1.00"  sx="0.46" sy="0.01" sz="0.26" color="${C_SCREEN}"/>
+        <xacro:box_vis name="stand_r" x="0.60" y="0.18"   z="0.80"  sx="0.06" sy="0.08" sz="0.12" color="${C_DARK}"/>
+        <xacro:box_vis name="kbd_r"   x="0.60" y="-0.08"  z="0.765" sx="0.38" sy="0.14" sz="0.02" color="${C_DARK}"/>
+        <xacro:box_vis name="pc_r"    x="0.96" y="0.06"   z="0.24"  sx="0.22" sy="0.44" sz="0.46" color="${C_DARK}"/>
+      </link>
+    </model>
+  </xacro:macro>
+
+  <!-- 酒红色办公椅：靠背在模型局部 +y 一侧；碰撞体是半径 0.24 的圆柱 -->
+  <xacro:macro name="office_chair" params="name x y yaw:=0">
+    <model name="${name}">
+      <static>true</static>
+      <pose>${x} ${y} 0 0 0 ${yaw}</pose>
+      <link name="link">
+        <xacro:cyl_col name="body" x="0" y="0" z="0.43" radius="0.24" length="0.86"/>
+        <xacro:cyl_vis name="base" x="0" y="0" z="0.04" radius="0.24" length="0.08" color="${C_DARK}"/>
+        <xacro:cyl_vis name="lift" x="0" y="0" z="0.23" radius="0.03" length="0.30" color="${C_STEEL}"/>
+        <xacro:box_vis name="seat" x="0" y="0"    z="0.44" sx="0.46" sy="0.46" sz="0.07" color="${C_CHAIR_WINE}"/>
+        <xacro:box_vis name="back" x="0" y="0.20" z="0.70" sx="0.42" sy="0.06" sz="0.46" color="${C_CHAIR_WINE}"/>
+        <xacro:box_vis name="arm_l" x="-0.21" y="0.02" z="0.58" sx="0.05" sy="0.32" sz="0.04" color="${C_DARK}"/>
+        <xacro:box_vis name="arm_r" x="0.21"  y="0.02" z="0.58" sx="0.05" sy="0.32" sz="0.04" color="${C_DARK}"/>
+      </link>
+    </model>
+  </xacro:macro>
+
+  <!-- ==================== 零星小物品 ==================== -->
+  <!-- 垃圾桶：半径 0.22、高 0.78 的圆柱 -->
+  <xacro:macro name="trash_bin" params="name x y color:=${C_BIN_GREEN}">
+    <model name="${name}">
+      <static>true</static>
+      <pose>${x} ${y} 0 0 0 0</pose>
+      <link name="link">
+        <xacro:cyl_col name="body" x="0" y="0" z="0.39" radius="0.22" length="0.78"/>
+        <xacro:cyl_vis name="body" x="0" y="0" z="0.36" radius="0.22" length="0.72" color="${color}"/>
+        <xacro:cyl_vis name="rim"  x="0" y="0" z="0.735" radius="0.235" length="0.09" color="${C_DARK}"/>
+      </link>
+    </model>
+  </xacro:macro>
+
+  <!-- 拖把与榨水桶：黄色桶身在局部 -x 侧，深色榨水器在局部 +x 侧，拖把杆靠在桶里 -->
+  <xacro:macro name="mop_station" params="name x y yaw:=0">
+    <model name="${name}">
+      <static>true</static>
+      <pose>${x} ${y} 0 0 0 ${yaw}</pose>
+      <link name="link">
+        <xacro:box_col name="bucket"  x="-0.06" y="0" z="0.21" sx="0.34" sy="0.36" sz="0.42"/>
+        <xacro:box_col name="wringer" x="0.14"  y="0" z="0.28" sx="0.20" sy="0.36" sz="0.56"/>
+        <xacro:box_vis name="bucket"  x="-0.06" y="0" z="0.21" sx="0.34" sy="0.36" sz="0.42" color="${C_MOP_YEL}"/>
+        <xacro:box_vis name="wringer" x="0.14"  y="0" z="0.21" sx="0.20" sy="0.36" sz="0.42" color="${C_MOP_YEL}"/>
+        <xacro:box_vis name="wringer_top" x="0.14" y="0" z="0.49" sx="0.20" sy="0.36" sz="0.14" color="${C_DARK}"/>
+        <xacro:cyl_vis name="mop_head" x="-0.12" y="0" z="0.45" radius="0.08" length="0.14" color="${C_WHITE}"/>
+        <xacro:cyl_vis name="mop_pole" x="-0.12" y="0" z="0.72" radius="0.018" length="0.96" color="${C_MOP_POLE}"/>
+      </link>
+    </model>
+  </xacro:macro>
+
+  <!--
+    特定物品摆放区：地面黄框（只有外观）+ 靠墙的一排实物，左右对称：
+    中间是紫色工具柜，两边各一堆料箱、一个橙色锥桶。
+    碰撞体是一个 1.6 m × 0.46 m × 0.95 m 的整体盒子；正面（抽屉面板）朝模型局部 -y。
+  -->
+  <xacro:macro name="staging_zone" params="name x y yaw:=0">
+    <model name="${name}">
+      <static>true</static>
+      <pose>${x} ${y} 0 0 0 ${yaw}</pose>
+      <link name="link">
+        <!-- 地面：底色 + 四条黄色边框 -->
+        <xacro:floor_patch name="pad"       x="0"      y="0"      sx="1.80" sy="0.56" color="${C_FLOOR_RACK}"/>
+        <xacro:floor_patch name="border_s"  x="0"      y="-0.255" sx="1.80" sy="0.05" color="${C_HAZARD_Y}" z="0.004"/>
+        <xacro:floor_patch name="border_n"  x="0"      y="0.255"  sx="1.80" sy="0.05" color="${C_HAZARD_Y}" z="0.004"/>
+        <xacro:floor_patch name="border_w"  x="-0.875" y="0"      sx="0.05" sy="0.56" color="${C_HAZARD_Y}" z="0.004"/>
+        <xacro:floor_patch name="border_e"  x="0.875"  y="0"      sx="0.05" sy="0.56" color="${C_HAZARD_Y}" z="0.004"/>
+        <!-- 整体碰撞盒 -->
+        <xacro:box_col name="goods" x="0" y="0" z="0.475" sx="1.60" sy="0.46" sz="0.95"/>
+        <!-- 中间：紫色零件工具柜，三层抽屉面板朝外 -->
+        <xacro:box_vis name="cabinet"  x="0" y="0"      z="0.475" sx="0.60" sy="0.44" sz="0.95" color="${C_STAGING_PURP}"/>
+        <xacro:box_vis name="drawer_1" x="0" y="-0.225" z="0.74"  sx="0.50" sy="0.02" sz="0.15" color="${C_STEEL}"/>
+        <xacro:box_vis name="drawer_2" x="0" y="-0.225" z="0.50"  sx="0.50" sy="0.02" sz="0.15" color="${C_STEEL}"/>
+        <xacro:box_vis name="drawer_3" x="0" y="-0.225" z="0.26"  sx="0.50" sy="0.02" sz="0.15" color="${C_STEEL}"/>
+        <!-- 两边：各一堆两层料箱，下面棕色、上面蓝色 -->
+        <xacro:box_vis name="crate_l_b" x="-0.50" y="0" z="0.19" sx="0.36" sy="0.42" sz="0.38" color="${C_CARTON}"/>
+        <xacro:box_vis name="crate_l_t" x="-0.50" y="0" z="0.54" sx="0.32" sy="0.38" sz="0.32" color="${C_CRATE_BLUE}"/>
+        <xacro:box_vis name="crate_r_b" x="0.50"  y="0" z="0.19" sx="0.36" sy="0.42" sz="0.38" color="${C_CARTON}"/>
+        <xacro:box_vis name="crate_r_t" x="0.50"  y="0" z="0.54" sx="0.32" sy="0.38" sz="0.32" color="${C_CRATE_BLUE}"/>
+        <!-- 最外：两个橙色警示锥 -->
+        <xacro:box_vis name="cone_l_base" x="-0.80" y="0" z="0.02" sx="0.22" sy="0.22" sz="0.04" color="${C_CONE_ORANGE}"/>
+        <xacro:cyl_vis name="cone_l_body" x="-0.80" y="0" z="0.28" radius="0.08" length="0.48" color="${C_CONE_ORANGE}"/>
+        <xacro:cyl_vis name="cone_l_band" x="-0.80" y="0" z="0.34" radius="0.084" length="0.08" color="${C_WHITE}"/>
+        <xacro:box_vis name="cone_r_base" x="0.80"  y="0" z="0.02" sx="0.22" sy="0.22" sz="0.04" color="${C_CONE_ORANGE}"/>
+        <xacro:cyl_vis name="cone_r_body" x="0.80"  y="0" z="0.28" radius="0.08" length="0.48" color="${C_CONE_ORANGE}"/>
+        <xacro:cyl_vis name="cone_r_band" x="0.80"  y="0" z="0.34" radius="0.084" length="0.08" color="${C_WHITE}"/>
+      </link>
+    </model>
+  </xacro:macro>
+
+  <!-- 消防器材点：白色背板靠墙（局部 +y 侧），前面挂一支红色灭火器；沿墙方向宽 0.32 m -->
+  <xacro:macro name="fire_point" params="name x y yaw:=0">
+    <model name="${name}">
+      <static>true</static>
+      <pose>${x} ${y} 0 0 0 ${yaw}</pose>
+      <link name="link">
+        <xacro:box_col name="body" x="0" y="0" z="0.45" sx="0.32" sy="0.24" sz="0.90"/>
+        <xacro:box_vis name="backplate" x="0" y="0.09" z="0.45" sx="0.32" sy="0.06" sz="0.90" color="${C_WHITE}"/>
+        <xacro:cyl_vis name="extinguisher" x="0" y="-0.025" z="0.40" radius="0.085" length="0.70" color="${C_FIRE_RED}"/>
+        <xacro:cyl_vis name="nozzle" x="0" y="-0.025" z="0.78" radius="0.03" length="0.08" color="${C_DARK}"/>
+        <xacro:box_vis name="sign" x="0" y="0.055" z="0.80" sx="0.24" sy="0.01" sz="0.16" color="${C_FIRE_RED}"/>
+      </link>
+    </model>
+  </xacro:macro>
+
+  <!-- 移动工具车：橘红色三层车架 + 顶层工具箱；0.42 m（沿 x）× 0.72 m（沿 y）× 0.85 m -->
+  <xacro:macro name="tool_cart" params="name x y yaw:=0">
+    <model name="${name}">
+      <static>true</static>
+      <pose>${x} ${y} 0 0 0 ${yaw}</pose>
+      <link name="link">
+        <xacro:box_col name="body" x="0" y="0" z="0.425" sx="0.42" sy="0.72" sz="0.85"/>
+        <xacro:box_vis name="wheels"  x="0" y="0" z="0.055" sx="0.38" sy="0.66" sz="0.11" color="${C_DARK}"/>
+        <xacro:box_vis name="shelf_b" x="0" y="0" z="0.14" sx="0.42" sy="0.72" sz="0.08" color="${C_CART_CORAL}"/>
+        <xacro:box_vis name="shelf_m" x="0" y="0" z="0.42" sx="0.42" sy="0.72" sz="0.08" color="${C_CART_CORAL}"/>
+        <xacro:box_vis name="shelf_t" x="0" y="0" z="0.81" sx="0.42" sy="0.72" sz="0.08" color="${C_CART_CORAL}"/>
+        <xacro:box_vis name="pillar_1" x="-0.19" y="-0.34" z="0.46" sx="0.04" sy="0.04" sz="0.70" color="${C_DARK}"/>
+        <xacro:box_vis name="pillar_2" x="0.19"  y="-0.34" z="0.46" sx="0.04" sy="0.04" sz="0.70" color="${C_DARK}"/>
+        <xacro:box_vis name="pillar_3" x="-0.19" y="0.34"  z="0.46" sx="0.04" sy="0.04" sz="0.70" color="${C_DARK}"/>
+        <xacro:box_vis name="pillar_4" x="0.19"  y="0.34"  z="0.46" sx="0.04" sy="0.04" sz="0.70" color="${C_DARK}"/>
+        <xacro:box_vis name="toolbox" x="0" y="0" z="0.94" sx="0.30" sy="0.46" sz="0.18" color="${C_STEEL}"/>
+      </link>
+    </model>
+  </xacro:macro>
+
+</sdf>
